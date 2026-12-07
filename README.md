@@ -10,7 +10,7 @@
 ![Vite](https://img.shields.io/badge/Vite-build-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-styling-06B6D4?logo=tailwindcss&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-offline-5A0FC8?logo=pwa&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-159_tests-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-170_tests-6E9F18?logo=vitest&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-Hobby_(free)-000000?logo=vercel&logoColor=white)
 ![Currency](https://img.shields.io/badge/Currency-PKR_only-01411C)
 
@@ -73,7 +73,7 @@ It shows one honest number, **"safe to spend today"**, keeps an editable history
 | Project files and folders | ✅ | Config, security headers, docs; later-phase source files are placeholders |
 | **Phase (a): money rules** | ✅ | Pure module `src/core/`: allocation, medicine cycle, midnight sweep, event replay, safe-to-spend, averages, goals, chat summary. **125 unit tests pass** (124 in Phase a, 1 date-label test added in b); a mutation check broke 17 rules one at a time and the tests caught all 17 |
 | Phase (b): screens, encrypted storage, PIN, backup | 🟡 | Built. **34 storage tests pass** (mutation check 11/11) and the main flows were checked in a desktop browser under the real security headers. The checklist on a real phone is still to do |
-| Phase (c): goals screen | ⬜ | Goal maths is already done and tested in Phase (a) |
+| Phase (c): goals screen | 🟡 | Built: add, edit, reorder, delete, progress bars, ETA, one-time celebration, "Goal done, I bought it". 11 new tests (mutation check 6/6) and a desktop browser check; phone check still to do |
 | Phase (d): installable PWA + Vercel deploy | ⬜ | `vercel.json` security headers are written, not deployed |
 | Phase (e): AI chat + serverless function | ⬜ | The numbers-only summary builder is done and tested in Phase (a) |
 
@@ -307,12 +307,12 @@ expense-tracker/
 │   ├── validate.js                      ✅ settings, events, entry dates, PIN
 │   └── view.js                          ✅ everything the screens need, in one call
 ├── 🔐 src/storage/                      🟡 Phase (b): IndexedDB, AES-GCM encryption, backup (tested; phone check pending)
-├── 🖥️ src/screens/ · src/components/    🟡 Setup, Lock, Today, History, Edit, Settings (b); Goals (c) and Chat (e) planned
+├── 🖥️ src/screens/ · src/components/    🟡 Setup, Lock, Today, History, Edit, Settings (b); Goals (c); Chat (e) planned
 ├── 🧠 src/state/ · src/chat/            🟡 app state (b); chat client ⬜ (e)
 ├── 🔌 api/chat.js · api/_lib/           ⬜ Phase (e): the one serverless function
 ├── 🧪 tests/
-│   ├── core/                            ✅ 125 tests (10 files) + helpers
-│   ├── storage/                         ✅ 34 tests: encryption, store, backup import
+│   ├── core/                            ✅ 133 tests (10 files) + helpers
+│   ├── storage/                         ✅ 37 tests: encryption, store, goals, backup import
 │   ├── api/                             ⬜ Phase (e)
 │   └── fixtures/                        ✅ made-up backup files
 ├── 🌐 public/                           🟡 icon.svg, robots.txt (PNG icons in Phase d)
@@ -368,7 +368,7 @@ Node.js 24 and npm.
 
 ```bash
 npm install
-npm test        # runs the 159 unit tests
+npm test        # runs the 170 unit tests
 ```
 
 ### App (from Phase b)
@@ -388,7 +388,7 @@ flowchart LR
     P0["✅ Proposal<br/>rules · security · decisions"]
     PA["✅ (a) Money rules<br/>pure module · 125 tests"]
     PB["🟡 (b) Screens<br/>IndexedDB · encryption · PIN · backup"]
-    PC["⬜ (c) Goals screen<br/>progress · ETA · celebration"]
+    PC["🟡 (c) Goals screen<br/>progress · ETA · celebration"]
     PD["⬜ (d) PWA + deploy<br/>offline · headers · Vercel"]
     PE["⬜ (e) AI chat<br/>function · Groq · Gemini"]
     P0 --> PA --> PB --> PC --> PD --> PE
@@ -397,8 +397,8 @@ flowchart LR
     classDef partial fill:#f59e0b,stroke:#92400e,color:#111111
     classDef planned fill:#475569,stroke:#1e293b,color:#ffffff
     class P0,PA done
-    class PB partial
-    class PC,PD,PE planned
+    class PB,PC partial
+    class PD,PE planned
 ```
 
 Each phase ends with tests, a progress-report entry and the user's review before the next one starts.

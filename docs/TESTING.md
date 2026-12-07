@@ -10,8 +10,8 @@ npm test
 
 | File | Phase | Covers |
 |---|---|---|
-| `tests/core/*.test.js` | (a) ✅ | All money rules, PROPOSAL §10 #1–#28, plus date labels: **125 tests, all passing** (2026-12-07) |
-| `tests/storage/*.test.js` | (b) ✅ | Encryption round trip, wrong PIN, PIN change, key not exportable, nothing readable in IndexedDB, swapped records refused, backup import checks (good file, bad schema, decimals, `__proto__`, over 5 MB, duplicates, future dates, encrypted backups): **34 tests, all passing** (2026-12-07) |
+| `tests/core/*.test.js` | (a) ✅ | All money rules, PROPOSAL §10 #1–#28, plus date labels: **133 tests, all passing** (2026-12-07) |
+| `tests/storage/*.test.js` | (b) ✅ | Encryption round trip, wrong PIN, PIN change, key not exportable, nothing readable in IndexedDB, swapped records refused, backup import checks (good file, bad schema, decimals, `__proto__`, over 5 MB, duplicates, future dates, encrypted backups): **37 tests, all passing** (2026-12-07; 3 added in Phase c for goals) |
 | `tests/api/chat.test.js` | (e) | The chat function's checks and fallback |
 
 ## Manual checks on the phone
@@ -32,6 +32,8 @@ npm test
 - [ ] Three goals fill in order; reordering changes which fills first.
 - [ ] The celebration shows once.
 - [ ] ETA says "Not enough data yet" with under 7 days.
+- [ ] "Goal done, I bought it": the price leaves Savings and the next goal keeps its progress.
+- [ ] Deleting the "Goal bought" entry in History brings the goal back.
 
 ### Phase (d)
 - [ ] "Add to Home screen" works; the app opens full screen.

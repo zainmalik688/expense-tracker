@@ -13,8 +13,8 @@ Labels used: **Done + tested** · **Done, not tested** · **Placeholder** (file 
 | — | Proposal (`PROPOSAL.md`) | Done; all 16 questions answered (every recommendation accepted, `docs/DECISIONS.md`) |
 | — | Project files and folders (scaffold) | Done: config files written, source files are placeholders |
 | (a) | Allocation module + unit tests | **Done + tested** (124 tests pass; mutation check 17/17 caught) |
-| (b) | Screens + IndexedDB + PIN + backup | **Done + tested in a desktop browser** (34 storage tests; mutation check 11/11). Phone checklist **not done yet** |
-| (c) | Goals | Planned |
+| (b) | Screens + IndexedDB + PIN + backup | **Done + tested in a desktop browser** (34 storage tests; mutation check 11/11). Phone checklist **not reported yet** (the user approved Phase c on 2026-12-07 without sending results) |
+| (c) | Goals | **Done + tested in a desktop browser** (11 new tests; mutation check 6/6). Phone checklist **not done yet** |
 | (d) | PWA + Vercel deploy | Planned |
 | (e) | Chatbot + serverless function | Planned |
 
@@ -122,7 +122,35 @@ Deployed: nothing yet.
 **Checked in a desktop browser** (built app, `npm run preview`, made-up values, test PIN): setup → split of Rs 2,000 = 120 / 500 / 1,000 / 380 (correct); a Rs 700 food spend took 500 from Food and 200 from Savings; reload asks for the PIN, a wrong PIN is refused, the right one restores the data; editing 700 → 300 updated History and balances; a withdrawal without a reason is refused and with one shows red; raw IndexedDB held **no** amounts, notes, dates, types or PIN; **no console errors under the strict CSP**; a backup with a decimal amount is refused; a good backup shows the right preview; the phone-sized layout looks right.
 
 **Not tested yet:** everything on a real phone; auto-lock timing; the actual "Replace my data" import and the export download (both save a file, so they were left for the phone checklist); the Lock screen's waiting time after 5 wrong tries.
- (problem, cause, fix)
+
+### 2026-12-07: Phase (c), goals (Done + browser-tested; phone not yet)
+
+The Phase (b) phone checklist had not been reported when the user approved Phase (c), so it is still open.
+
+**Built:**
+
+| File | What it does |
+|---|---|
+| `src/core/goals.js` | Added `moveGoal` (one place up or down; orders renumbered 0, 1, 2 …; archived goals ignored) and `goalsToCelebrate` (reached, not archived, never celebrated) |
+| `src/storage/store.js` | Added `writeChanges`: event and goal changes in one transaction |
+| `src/state/AppState.jsx` | Goal actions: add, edit, move, delete, mark celebrated, and "Goal done, I bought it" (a `goal_bought` entry plus the goal archived, written together). Deleting a "Goal bought" entry brings the goal back at the end of the list |
+| `src/screens/Goals.jsx` | Savings and the 30-day saving rate; one card per goal (position, name, progress bar, saved, left, ETA with a date); up/down, edit, delete (confirmed); the buy form (the price can differ from the goal); the "Bought" list |
+| `src/components/` | `ProgressBar` (a native `<progress>`, so no inline style is needed under the CSP), `NextGoal` (on Today), `Celebration` (shown once, on any screen) |
+| `History.jsx` | "Goal bought" entries show the goal's name (on the phone only) |
+
+Goal names are stored encrypted and never leave the phone (Q13; the chat summary already uses positions only).
+
+**Automatic tests:** 8 new core tests (moving, celebration) and 3 new store tests (goals encrypted, an event and a goal written together, deletes). `npm test`: **170/170 pass**.
+
+**Mutation check:** 6/6 caught (no swap, archived goals moved, celebrating twice, celebrating before reached, goals not written, goal deletes ignored). The goal actions in `AppState.jsx` (buy, restore) have no automatic test; they were checked in the browser.
+
+**Checked in a desktop browser** (made-up goals, Savings Rs 330): goals filled strictly in order (laptop 330, shoes 0); moving the shoes up filled them and showed the celebration; after closing it and reloading, it did **not** show again; "I bought it" took Rs 200 from Savings while the laptop kept its Rs 130; History showed "Goal bought · Test shoes"; deleting that entry restored the goal and Savings with no second celebration; the raw database held no goal names; no console errors under the strict CSP.
+
+**Not tested yet:** the phone; an ETA with 7+ days of real data (covered only by the unit tests).
+
+---
+
+## 3. Difficulties faced (problem, cause, fix)
 
 | # | Date | Problem | Cause | Fix |
 |---|---|---|---|---|
@@ -142,6 +170,8 @@ Deployed: nothing yet.
 | 14 | 2026-12-07 | The import preview said "1 goals" | Plural not handled | Wording now handles one and many |
 | 15 | 2026-12-07 | The import "Replace" button and the export could not be finished in the test browser | Both save a real file to downloads | Left for the phone checklist; the logic behind them is covered by the automatic tests |
 | 16 | 2026-12-07 | Opening the app on the phone over a plain Wi-Fi address (`http://192.168…`) would break encryption | Browsers only allow WebCrypto on a secure address (https or localhost) | The app now refuses to run on an insecure address and says why. For phone testing, the phone reaches the PC as localhost over USB (`adb reverse`); real use will be on https after Phase (d) |
+| 17 | 2026-12-07 | The first version of `moveGoal` was hard to read (one long filter line) | Written too cleverly | Rewritten as a plain loop that returns only the goals whose order changed, before any test ran |
+| 18 | 2026-12-07 | The Phase (b) report update deleted the "## 3. Difficulties faced" heading | The edit replaced the start of that heading line and did not put it back | Heading restored. Edits now match whole lines only |
 
 ---
 
