@@ -1,6 +1,6 @@
 # Test fixtures
 
-Sample backup files for `tests/storage/backup.test.js`. They are written in Phase (b), once the backup format is fixed:
+Sample backup files for `tests/storage/backup.test.js` (written in Phase b):
 
 - `valid-backup.json`: a small, correct backup.
 - `bad-schema.json`: wrong field types.

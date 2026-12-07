@@ -1,0 +1,19 @@
+{
+  "app": "expense-tracker",
+  "v": 1,
+  "exportedAt": 1765000000000,
+  "events": [
+    { "id": "e1", "seq": 1, "date": "2026-11-01", "at": 1761937200000, "type": "setup",
+      "settings": { "medicineCost": 3000, "purchaseDay": 1, "foodBudget": 500, "outingCap": 1000 } },
+    { "id": "e2", "seq": 2, "date": "2026-11-02", "at": 1762023600000, "type": "income", "amount": 2000 },
+    { "id": "e3", "seq": 3, "date": "2026-11-02", "at": 1762027200000, "type": "spend", "bucket": "food",
+      "amount": 300, "note": "made-up note" },
+    { "id": "e4", "seq": 4, "date": "2026-11-03", "at": 1762110000000, "type": "withdrawal", "amount": 100,
+      "reason": "made-up reason" }
+  ],
+  "goals": [
+    { "id": "g1", "name": "Test goal", "amount": 5000, "order": 0, "createdAt": 1762023600000 }
+  ],
+  "prefs": { "autoLockSeconds": 120, "__proto__": { "polluted": true } },
+  "constructor": { "prototype": { "polluted": true } }
+}
