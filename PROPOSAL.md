@@ -106,7 +106,7 @@ You can change every setting later. A change takes effect **from today forward**
 
 ### 2.8 Interface
 
-- Mobile-first, **dark mode**, large numbers, usable with one thumb.
+- Mobile-first, large numbers, usable with one thumb. Look: a warm light theme (peach, cream, a black hero card, one colour per bucket); the user changed this from dark mode on 2026-12-07.
 - Bottom navigation: **Today · History · Goals · Chat · Settings**.
 - **Today** shows the income input, the split card after each entry, the balances, safe-to-spend and the next goal.
 

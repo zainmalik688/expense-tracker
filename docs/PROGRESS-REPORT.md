@@ -111,7 +111,7 @@ Deployed: nothing yet.
 | `src/state/AppState.jsx` | Key and decrypted data in memory only while unlocked; every change is replayed first and refused if it would break the log; auto-lock after 1, 2 or 5 minutes in the background |
 | Screens | Setup (settings, then PIN twice, with the "forgotten PIN = data lost" warning), Lock (wait grows after 5 wrong tries; "Forgot PIN?" offers delete-and-restore), Today, History (grouped by day, red entries, "Leftover food → Savings" lines), Edit entry, Settings (money settings from today forward, auto-lock, change PIN, backup and import, delete all data). Goals and Chat show "Coming in Phase (c)/(e)" |
 | Components | Amount input, PIN pad, balance cards, split card, safe-to-spend card, backup reminder, entry form, bottom navigation |
-| `index.html`, `main.jsx`, `App.jsx`, `index.css` | Dark theme, system fonts only, no inline scripts |
+| `index.html`, `main.jsx`, `App.jsx`, `index.css` | Dark theme (replaced by the warm theme on 2026-12-07), system fonts only, no inline scripts |
 | `vite.config.js` | React and Tailwind plugins; `npm run preview` sends the same security headers as `vercel.json` (without upgrade-insecure-requests, because the preview is plain http) |
 | `src/core/dates.js` | Added `formatDay` ("Mon, 7 Dec 2026") with a test |
 
@@ -162,8 +162,8 @@ The user ran both phone checklists (`docs/TESTING.md`) on their Android phone in
 
 | File | What it does |
 |---|---|
-| `vite.config.js` | vite-plugin-pwa: manifest (name, dark colours, portrait, icons), service worker that precaches only the app's own files, **no runtime caching**, `/api/*` excluded from the offline fallback, registered by an external `registerSW.js` (no inline script), auto-update |
-| `public/` | PNG icons 64/192/512, a maskable 512 with a dark full-bleed background, an apple-touch icon and `favicon.ico`, made once from `icon.svg` with `@vite-pwa/assets-generator` (not kept as a dependency) |
+| `vite.config.js` | vite-plugin-pwa: manifest (name, colours, portrait, icons), service worker that precaches only the app's own files, **no runtime caching**, `/api/*` excluded from the offline fallback, registered by an external `registerSW.js` (no inline script), auto-update |
+| `public/` | PNG icons 64/192/512, a maskable 512 with a full-bleed background, an apple-touch icon and `favicon.ico`, made once from `icon.svg` with `@vite-pwa/assets-generator` (not kept as a dependency) |
 | `index.html` | favicon and apple-touch-icon links |
 | `vercel.json` | framework vite, `npm ci`, `npm run build`, output `dist`; `/sw.js` sent with `no-cache` so updates arrive; the security headers are unchanged |
 | `package.json` | Node pinned to `24.x` (Vercel would otherwise pick its newest Node for `>=24`) |
@@ -172,6 +172,27 @@ The user ran both phone checklists (`docs/TESTING.md`) on their Android phone in
 **Tested locally** (`npm run preview` with the vercel.json headers; a throwaway headless Chrome profile driven by a small script): the service worker activated and controlled the page with 13 files cached; **with the network switched off, a reload still opened the app**; `/api/chat` was **not** served from the cache offline; the only host requested was `localhost`; no CSP errors. All 170 unit tests still pass.
 
 **Not tested yet:** the Vercel deployment and its real headers, installing to the phone's home screen, airplane mode on the phone.
+
+### 2026-12-07: Warm theme (Done + browser-tested; phone not yet)
+
+The user picked a new look from a design idea: warm peach background, cream cards, a black "hero" card, one colour per bucket (Medicine plum, Food terracotta, Outing mustard, Savings dark green) and rounded-square icon tiles with simple line icons. A design canvas with the screens was made first and approved. Android only (no iPhone details).
+
+**Changed:**
+
+| File | What changed |
+|---|---|
+| `src/index.css` | Light colour scheme; all theme colours defined once as Tailwind tokens (`bg-cream`, `text-muted`, `bg-plum` …). Still system fonts only (Roboto on Android): the design's font would have needed a font file, which rule P3 avoids |
+| `src/components/ui.js` | Cards, pill buttons, inputs and labels in the new colours; new `heroCard` |
+| `src/components/icons.jsx` (new) | Line icons as plain SVG (no inline styles, so the strict CSP is unchanged) and the `IconTile` |
+| Components | Balance cards with tiles in fill order; safe-to-spend on the black card; bottom bar with icons and an Android-style pill for the open tab; PIN pad, progress bar, celebration (emoji replaced by a tile), backup reminder |
+| Screens | Today (lock icon button, "Your buckets" heading, medicine card with a tile), Goals (savings on the black card), Lock (black card with a lock tile); all other screens through the shared classes |
+| `public/` icons, `index.html`, `vite.config.js` | New icon colours (ink background, terracotta and mustard), regenerated PNGs, theme colour `#f4d9c6` |
+
+No app logic changed. `npm test`: **170/170 pass**; the build passes.
+
+**Checked in the desktop browser at phone size** (made-up values, test PIN, the pane's old test data deleted first): Lock, Setup, PIN, Today (split of Rs 2,500 = 120 / 500 / 1,000 / 880), Goals, History and Settings all render in the new colours; **no CSP errors** (the only console errors are the known "service worker not allowed in this test browser").
+
+**Not tested yet:** the phone; text contrast was chosen to pass 4.5:1 but not measured with a tool.
 
 ---
 
@@ -201,6 +222,9 @@ The user ran both phone checklists (`docs/TESTING.md`) on their Android phone in
 | 20 | 2026-12-07 | The build failed after adding the service worker settings | The backslashes in the `/api` pattern were lost when the file was written from a script | Fixed with the file editor; the built service worker shows the pattern `/^/api//` |
 | 21 | 2026-12-07 | The service worker would not register in the first local test | The preview server had been started before `sw.js` existed and lists its files only at start-up | Restarted the preview server |
 | 22 | 2026-12-07 | Service workers still could not register in the app's built-in test browser, even a harmless one | That browser does not allow service workers | Tested offline mode in a separate headless Chrome with a throwaway profile instead |
+| 23 | 2026-12-07 | The Goals tab showed no icon after the redesign | The tab is called "Goals" but the icon was stored as "goal" | Renamed the icon to "goals" |
+| 24 | 2026-12-07 | Input boxes were hard to see on the peach Setup screen | Their sand colour was too close to the peach background | Inputs are now cream with a thin brown border, visible on both peach and cream |
+| 25 | 2026-12-07 | The rebuilt app was first checked on a preview server that should have been stopped | Stopping the background task did not end the server process | Ended the process itself and started the preview again |
 
 ---
 

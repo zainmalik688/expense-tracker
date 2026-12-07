@@ -75,6 +75,7 @@ It shows one honest number, **"safe to spend today"**, keeps an editable history
 | Phase (b): screens, encrypted storage, PIN, backup | ✅ | **34 storage tests pass** (mutation check 11/11); checked in a desktop browser under the real security headers; **phone checklist passed** |
 | Phase (c): goals screen | ✅ | Built: add, edit, reorder, delete, progress bars, ETA, one-time celebration, "Goal done, I bought it". 11 new tests (mutation check 6/6), a desktop browser check and the **phone checklist passed** |
 | Phase (d): installable PWA + Vercel deploy | 🟡 | Installable and works offline (tested locally in Chrome: offline reload works, `/api` never cached, no outside requests). **Not deployed yet** |
+| Warm theme (peach, cream, bucket colours, icon tiles) | 🟡 | Browser-checked at phone size, no CSP errors; phone check pending |
 | Phase (e): AI chat + serverless function | ⬜ | The numbers-only summary builder is done and tested in Phase (a) |
 
 ---
@@ -306,7 +307,7 @@ expense-tracker/
 │   ├── validate.js                      ✅ settings, events, entry dates, PIN
 │   └── view.js                          ✅ everything the screens need, in one call
 ├── 🔐 src/storage/                      ✅ Phase (b): IndexedDB, AES-GCM encryption, backup
-├── 🖥️ src/screens/ · src/components/    🟡 Setup, Lock, Today, History, Edit, Settings (b) and Goals (c) ✅; Chat (e) planned
+├── 🖥️ src/screens/ · src/components/    🟡 Setup, Lock, Today, History, Edit, Settings (b) and Goals (c) ✅, warm theme + line icons (`icons.jsx`); Chat (e) planned
 ├── 🧠 src/state/ · src/chat/            🟡 app state (b); chat client ⬜ (e)
 ├── 🔌 api/chat.js · api/_lib/           ⬜ Phase (e): the one serverless function
 ├── 🧪 tests/
