@@ -1,7 +1,144 @@
-// src/screens/Setup.jsx
-// STATUS: placeholder, no code yet. Written in Phase (b).
-//
-// PURPOSE: First launch: medicine cost, purchase day, food budget, outing cap, PIN (+ confirm).
-//
-// WILL CONTAIN:
-//   Shows the warning: forgotten PIN = data lost without a backup.
+// First launch: money settings, then a 6-digit PIN (entered twice).
+import { useState } from "react";
+import { DEFAULT_SETTINGS, LIMITS } from "../core/validate.js";
+import { formatPKR } from "../core/money.js";
+import PinPad from "../components/PinPad.jsx";
+import AmountInput from "../components/AmountInput.jsx";
+import { button, card, input, label } from "../components/ui.js";
+
+// Settings may be 0 (unlike entries), so they have their own check.
+export function parseSetting(text, [min, max]) {
+  const clean = String(text).replace(/[,\s]/g, "");
+  if (!/^\d+$/.test(clean)) return { ok: false, error: "Use whole rupees only." };
+  const value = Number(clean);
+  if (value < min || value > max) return { ok: false, error: `Use ${formatPKR(min)} to ${formatPKR(max)}.` };
+  return { ok: true, value };
+}
+
+export function SettingsFields({ values, setValues, errors }) {
+  const field = (key, text) => (
+    <AmountInput
+      id={`setting-${key}`}
+      label={text}
+      value={values[key]}
+      onChange={(v) => setValues({ ...values, [key]: v })}
+      error={errors[key]}
+    />
+  );
+  return (
+    <div className="space-y-4">
+      {field("medicineCost", "Monthly medicine cost")}
+      <div>
+        <label htmlFor="setting-purchaseDay" className={label}>
+          Medicine purchase day (each month)
+        </label>
+        <select
+          id="setting-purchaseDay"
+          className={input}
+          value={values.purchaseDay}
+          onChange={(e) => setValues({ ...values, purchaseDay: e.target.value })}
+        >
+          {Array.from({ length: 31 }, (_, i) => (
+            <option key={i + 1} value={String(i + 1)}>
+              {i + 1}
+              {i + 1 > 28 ? " (last day in shorter months)" : ""}
+            </option>
+          ))}
+        </select>
+      </div>
+      {field("foodBudget", "Daily food budget")}
+      {field("outingCap", "Outing fund size (cap)")}
+    </div>
+  );
+}
+
+export function toTextValues(settings) {
+  return Object.fromEntries(Object.entries(settings).map(([k, v]) => [k, String(v)]));
+}
+
+// Returns { settings } or { errors }.
+export function readSettings(values) {
+  const settings = {};
+  const errors = {};
+  for (const key of Object.keys(LIMITS)) {
+    const result = parseSetting(values[key], LIMITS[key]);
+    if (result.ok) settings[key] = result.value;
+    else errors[key] = result.error;
+  }
+  return Object.keys(errors).length > 0 ? { errors } : { settings };
+}
+
+export default function Setup({ onDone }) {
+  const [step, setStep] = useState("settings"); // settings | pin | confirm | saving
+  const [values, setValues] = useState(toTextValues(DEFAULT_SETTINGS));
+  const [errors, setErrors] = useState({});
+  const [settings, setSettings] = useState(null);
+  const [firstPin, setFirstPin] = useState("");
+  const [message, setMessage] = useState("");
+
+  function next(e) {
+    e.preventDefault();
+    const result = readSettings(values);
+    setErrors(result.errors ?? {});
+    if (result.settings) {
+      setSettings(result.settings);
+      setStep("pin");
+    }
+  }
+
+  async function confirmPin(pin) {
+    if (pin !== firstPin) {
+      setMessage("The PINs did not match. Choose your PIN again.");
+      setFirstPin("");
+      setStep("pin");
+      return;
+    }
+    setStep("saving");
+    try {
+      await onDone(pin, settings);
+    } catch {
+      setMessage("Could not save. Please try again.");
+      setStep("pin");
+    }
+  }
+
+  if (step === "settings") {
+    return (
+      <form onSubmit={next} className="mx-auto max-w-md space-y-5 p-4" noValidate>
+        <h1 className="text-2xl font-bold">Welcome</h1>
+        <p className="text-slate-400">Set your numbers. You can change them later in Settings.</p>
+        <SettingsFields values={values} setValues={setValues} errors={errors} />
+        <button type="submit" className={button}>
+          Next: choose a PIN
+        </button>
+      </form>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-md space-y-6 p-4">
+      <h1 className="text-2xl font-bold">{step === "confirm" ? "Enter the PIN again" : "Choose a 6-digit PIN"}</h1>
+      <div className={`${card} text-sm text-amber-200`}>
+        Your data is encrypted with this PIN. <strong>If you forget it, your data is lost</strong> unless you have a
+        backup file. Nobody can reset it.
+      </div>
+      {message && <p className="text-red-400">{message}</p>}
+      {step === "saving" ? (
+        <p className="text-center text-slate-400">Setting up encryption…</p>
+      ) : (
+        <PinPad
+          key={step}
+          onComplete={(pin) => {
+            if (step === "pin") {
+              setFirstPin(pin);
+              setMessage("");
+              setStep("confirm");
+            } else {
+              confirmPin(pin);
+            }
+          }}
+        />
+      )}
+    </div>
+  );
+}
