@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openAppDb } from "../../src/storage/db.js";
 import { unlockVault } from "../../src/storage/crypto.js";
-import { createAccount, getVault, loadAll, putEvent, deleteEvent, replaceAll, savePrefs, wipeAll } from "../../src/storage/store.js";
+import { createAccount, getVault, loadAll, putEvent, deleteEvent, replaceAll, savePrefs, wipeAll, writeChanges } from "../../src/storage/store.js";
 import { DEFAULT_SETTINGS } from "../../src/core/validate.js";
 
 const SLOW = 60_000;
@@ -101,6 +101,48 @@ describe("encrypted store", () => {
       await wipeAll();
       expect(await getVault()).toBeNull();
       expect(await rawDump()).toBe("");
+    },
+    SLOW,
+  );
+});
+
+describe("goals and combined changes", () => {
+  const goal = { id: "g1", name: "secret-goal-name", amount: 5000, order: 0, createdAt: 1 };
+
+  it(
+    "goals are stored encrypted, names included",
+    async () => {
+      const { key } = await createAccount("123456", setup);
+      await writeChanges(key, { putGoals: [goal] });
+      expect(await rawDump()).not.toContain("secret-goal-name");
+      expect((await loadAll(key)).goals).toEqual([goal]);
+    },
+    SLOW,
+  );
+
+  it(
+    "an event and a goal change are written together",
+    async () => {
+      const { key } = await createAccount("123456", setup);
+      await writeChanges(key, { putGoals: [goal] });
+      const bought = { id: "e9", seq: 9, date: "2026-12-01", at: 9, type: "goal_bought", amount: 5000, goalId: "g1" };
+      await writeChanges(key, { putEvents: [bought], putGoals: [{ ...goal, archivedAt: 9 }] });
+      const data = await loadAll(key);
+      expect(data.events.map((e) => e.id).sort()).toEqual(["e1", "e9"]);
+      expect(data.goals[0].archivedAt).toBe(9);
+    },
+    SLOW,
+  );
+
+  it(
+    "deletes events and goals",
+    async () => {
+      const { key } = await createAccount("123456", setup);
+      await writeChanges(key, { putEvents: [income], putGoals: [goal] });
+      await writeChanges(key, { deleteEvents: ["e2"], deleteGoals: ["g1"] });
+      const data = await loadAll(key);
+      expect(data.events).toEqual([setup]);
+      expect(data.goals).toEqual([]);
     },
     SLOW,
   );

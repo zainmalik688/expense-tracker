@@ -48,6 +48,22 @@ export async function deleteEvent(id) {
   await db.delete("events", id);
 }
 
+// Several event and goal changes in ONE transaction (all or nothing), for example
+// "bought a goal" = a new event plus the goal archived.
+export async function writeChanges(key, { putEvents = [], deleteEvents = [], putGoals = [], deleteGoals = [] }) {
+  const eventRecords = await Promise.all(putEvents.map((e) => sealed(key, "events", e.id, e)));
+  const goalRecords = await Promise.all(putGoals.map((g) => sealed(key, "goals", g.id, g)));
+  const db = await openAppDb();
+  const tx = db.transaction(["events", "goals"], "readwrite");
+  await Promise.all([
+    ...eventRecords.map((r) => tx.objectStore("events").put(r)),
+    ...deleteEvents.map((id) => tx.objectStore("events").delete(id)),
+    ...goalRecords.map((r) => tx.objectStore("goals").put(r)),
+    ...deleteGoals.map((id) => tx.objectStore("goals").delete(id)),
+    tx.done,
+  ]);
+}
+
 export async function savePrefs(key, prefs) {
   const record = await sealed(key, "prefs", "main", prefs);
   const db = await openAppDb();
