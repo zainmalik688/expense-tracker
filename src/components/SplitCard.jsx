@@ -10,8 +10,8 @@ export default function SplitCard({ amount, split }) {
     ["Savings", split.savings],
   ];
   return (
-    <div className={`${card} border border-emerald-400/30`}>
-      <p className="mb-2 text-sm text-slate-400">{formatPKR(amount)} was split like this:</p>
+    <div className={`${card} border border-forest/30`}>
+      <p className="mb-2 text-sm text-muted">{formatPKR(amount)} was split like this:</p>
       {rows.map(([name, value]) => (
         <div key={name} className="flex justify-between py-0.5">
           <span>{name}</span>
@@ -19,10 +19,10 @@ export default function SplitCard({ amount, split }) {
         </div>
       ))}
       {split.medShort > 0 && (
-        <p className="mt-2 text-sm text-red-400">Medicine is still short by {formatPKR(split.medShort)} today.</p>
+        <p className="mt-2 text-sm text-danger">Medicine is still short by {formatPKR(split.medShort)} today.</p>
       )}
       {split.foodShort > 0 && (
-        <p className="mt-1 text-sm text-red-400">Food is still short by {formatPKR(split.foodShort)} today.</p>
+        <p className="mt-1 text-sm text-danger">Food is still short by {formatPKR(split.foodShort)} today.</p>
       )}
     </div>
   );

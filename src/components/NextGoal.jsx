@@ -2,6 +2,7 @@
 import { addDays, formatDay } from "../core/dates.js";
 import { formatPKR } from "../core/money.js";
 import ProgressBar from "./ProgressBar.jsx";
+import { IconTile } from "./icons.jsx";
 import { card } from "./ui.js";
 
 export function etaText(eta, today) {
@@ -16,16 +17,19 @@ export default function NextGoal({ goals, progress, today, onOpen }) {
   if (!next) return null;
   const goal = goals.find((g) => g.id === next.id);
   return (
-    <button type="button" onClick={onOpen} className={`${card} w-full space-y-2 text-left`}>
-      <p className="text-sm text-slate-400">Next goal</p>
-      <p className="flex justify-between gap-3">
-        <span className="truncate font-semibold">{goal.name}</span>
-        <span className="num shrink-0">{formatPKR(next.amount)}</span>
-      </p>
-      <ProgressBar value={next.saved} max={next.amount} label={`${goal.name} progress`} />
-      <p className="text-sm">
-        <span className="num">{formatPKR(next.left)}</span> left · {etaText(next.eta, today)}
-      </p>
+    <button type="button" onClick={onOpen} className={`${card} flex w-full gap-3 text-left`}>
+      <IconTile name="goals" />
+      <span className="min-w-0 flex-1 space-y-2">
+        <span className="block text-xs font-semibold text-muted">Next goal</span>
+        <span className="flex justify-between gap-3">
+          <span className="truncate font-extrabold">{goal.name}</span>
+          <span className="num shrink-0 font-semibold">{formatPKR(next.amount)}</span>
+        </span>
+        <ProgressBar value={next.saved} max={next.amount} label={`${goal.name} progress`} />
+        <span className="block text-sm">
+          <span className="num">{formatPKR(next.left)}</span> left · {etaText(next.eta, today)}
+        </span>
+      </span>
     </button>
   );
 }

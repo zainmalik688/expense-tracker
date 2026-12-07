@@ -58,7 +58,7 @@ export default function EntryForm({ initial, today, onSubmit, onCancel }) {
               role="radio"
               aria-checked={type === t}
               onClick={() => setType(t)}
-              className={`rounded-full px-3 py-2 text-sm ${type === t ? "bg-emerald-400 text-slate-950" : "bg-slate-800"}`}
+              className={`rounded-full px-3 py-2 text-sm ${type === t ? "bg-ink text-cream" : "bg-sand"}`}
             >
               {TYPE_LABELS[t]}
             </button>
@@ -75,7 +75,7 @@ export default function EntryForm({ initial, today, onSubmit, onCancel }) {
               role="radio"
               aria-checked={bucket === b}
               onClick={() => setBucket(b)}
-              className={`rounded-xl py-2 text-sm ${bucket === b ? "bg-slate-100 text-slate-950" : "bg-slate-800"}`}
+              className={`rounded-xl py-2 text-sm ${bucket === b ? "bg-ink text-cream" : "bg-sand"}`}
             >
               {BUCKET_LABELS[b]}
             </button>
@@ -83,9 +83,9 @@ export default function EntryForm({ initial, today, onSubmit, onCancel }) {
         </div>
       )}
       {type === "spend" && bucket === "other" && (
-        <p className="text-sm text-red-300">"Other" spending comes from Savings.</p>
+        <p className="text-sm text-danger">"Other" spending comes from Savings.</p>
       )}
-      {type === "deposit" && <p className="text-sm text-slate-400">A deposit goes straight to Savings. It is not income.</p>}
+      {type === "deposit" && <p className="text-sm text-muted">A deposit goes straight to Savings. It is not income.</p>}
 
       <AmountInput id="entry-amount" label="Amount" value={amount} onChange={setAmount} error={errors.amount} autoFocus />
 
@@ -102,7 +102,7 @@ export default function EntryForm({ initial, today, onSubmit, onCancel }) {
           max={today}
           onChange={(e) => setDate(e.target.value)}
         />
-        {errors.date && <p className="mt-1 text-sm text-red-400">{errors.date}</p>}
+        {errors.date && <p className="mt-1 text-sm text-danger">{errors.date}</p>}
       </div>
 
       {type === "withdrawal" && (
@@ -117,7 +117,7 @@ export default function EntryForm({ initial, today, onSubmit, onCancel }) {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
-          {errors.reason && <p className="mt-1 text-sm text-red-400">{errors.reason}</p>}
+          {errors.reason && <p className="mt-1 text-sm text-danger">{errors.reason}</p>}
         </div>
       )}
 
@@ -128,7 +128,7 @@ export default function EntryForm({ initial, today, onSubmit, onCancel }) {
         <input id="entry-note" className={input} maxLength={TEXT_MAX} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
 
-      {errors.form && <p className="text-sm text-red-400">{errors.form}</p>}
+      {errors.form && <p className="text-sm text-danger">{errors.form}</p>}
       <div className="flex gap-3">
         <button type="button" className={buttonQuiet} onClick={onCancel}>
           Cancel

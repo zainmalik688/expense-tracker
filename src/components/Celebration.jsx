@@ -1,16 +1,17 @@
 // Shown once when a goal is reached. Closing it records that it was shown.
+import { IconTile } from "./icons.jsx";
+import { button } from "./ui.js";
+
 export default function Celebration({ name, onClose }) {
   return (
-    <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/70 p-6" role="dialog" aria-modal="true">
-      <div className="w-full max-w-sm space-y-4 rounded-3xl bg-slate-900 p-6 text-center">
-        <p className="text-5xl" aria-hidden="true">
-          🎉
+    <div className="fixed inset-0 z-10 flex items-center justify-center bg-ink/70 p-6" role="dialog" aria-modal="true">
+      <div className="flex w-full max-w-sm flex-col items-center space-y-4 rounded-[26px] bg-cream p-6 text-center">
+        <IconTile name="check" tone="bg-forest text-cream" />
+        <p className="text-xl font-extrabold">Goal reached!</p>
+        <p className="text-muted">
+          You saved enough for <strong className="text-ink">{name}</strong>.
         </p>
-        <p className="text-xl font-bold">Goal reached!</p>
-        <p className="text-slate-300">
-          You saved enough for <strong>{name}</strong>.
-        </p>
-        <button type="button" onClick={onClose} className="w-full rounded-xl bg-emerald-400 py-3 font-semibold text-slate-950">
+        <button type="button" onClick={onClose} className={button}>
           Nice
         </button>
       </div>

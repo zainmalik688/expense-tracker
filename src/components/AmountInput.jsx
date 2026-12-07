@@ -8,7 +8,7 @@ export default function AmountInput({ id, label, value, onChange, error, autoFoc
         {label}
       </label>
       <div className="relative">
-        <span className="absolute top-1/2 left-3 -translate-y-1/2 text-slate-500">Rs</span>
+        <span className="absolute top-1/2 left-3 -translate-y-1/2 text-muted">Rs</span>
         <input
           id={id}
           type="text"
@@ -21,7 +21,7 @@ export default function AmountInput({ id, label, value, onChange, error, autoFoc
           aria-invalid={Boolean(error)}
         />
       </div>
-      {error && <p className="mt-1 text-sm text-red-400">{error}</p>}
+      {error && <p className="mt-1 text-sm text-danger">{error}</p>}
     </div>
   );
 }

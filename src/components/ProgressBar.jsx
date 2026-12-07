@@ -6,7 +6,7 @@ export default function ProgressBar({ value, max, label }) {
       value={value}
       max={max}
       aria-label={label}
-      className="h-3 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-emerald-400 [&::-webkit-progress-bar]:bg-slate-800 [&::-webkit-progress-value]:bg-emerald-400"
+      className="h-2 w-full overflow-hidden rounded-full bg-track [&::-moz-progress-bar]:bg-forest [&::-webkit-progress-bar]:bg-track [&::-webkit-progress-value]:bg-forest"
     />
   );
 }
