@@ -1,0 +1,36 @@
+# Dependencies and build output
+node_modules/
+dist/
+dev-dist/
+coverage/
+
+# Vercel local settings (project link, pulled env vars)
+.vercel/
+
+# Secrets: never commit. Only .env.example (placeholders) is tracked.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Backup exports from the app hold private financial data
+backups/
+expense-tracker-backup-*.json
+
+# Local working notes: only these Markdown files in the root folder are uploaded.
+# (Files in docs/ are not affected.)
+/*.md
+!/README.md
+!/PROPOSAL.md
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
