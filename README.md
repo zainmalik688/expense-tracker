@@ -72,8 +72,8 @@ It shows one honest number, **"safe to spend today"**, keeps an editable history
 | Proposal and decisions | ✅ | `PROPOSAL.md`; all 16 open questions answered (`docs/DECISIONS.md`) |
 | Project files and folders | ✅ | Config, security headers, docs; later-phase source files are placeholders |
 | **Phase (a): money rules** | ✅ | Pure module `src/core/`: allocation, medicine cycle, midnight sweep, event replay, safe-to-spend, averages, goals, chat summary. **125 unit tests pass** (124 in Phase a, 1 date-label test added in b); a mutation check broke 17 rules one at a time and the tests caught all 17 |
-| Phase (b): screens, encrypted storage, PIN, backup | 🟡 | Built. **34 storage tests pass** (mutation check 11/11) and the main flows were checked in a desktop browser under the real security headers. The checklist on a real phone is still to do |
-| Phase (c): goals screen | 🟡 | Built: add, edit, reorder, delete, progress bars, ETA, one-time celebration, "Goal done, I bought it". 11 new tests (mutation check 6/6) and a desktop browser check; phone check still to do |
+| Phase (b): screens, encrypted storage, PIN, backup | ✅ | **34 storage tests pass** (mutation check 11/11); checked in a desktop browser under the real security headers; **phone checklist passed** |
+| Phase (c): goals screen | ✅ | Built: add, edit, reorder, delete, progress bars, ETA, one-time celebration, "Goal done, I bought it". 11 new tests (mutation check 6/6), a desktop browser check and the **phone checklist passed** |
 | Phase (d): installable PWA + Vercel deploy | ⬜ | `vercel.json` security headers are written, not deployed |
 | Phase (e): AI chat + serverless function | ⬜ | The numbers-only summary builder is done and tested in Phase (a) |
 
@@ -111,8 +111,8 @@ flowchart TB
     classDef done fill:#16a34a,stroke:#14532d,color:#ffffff
     classDef partial fill:#f59e0b,stroke:#92400e,color:#111111
     classDef planned fill:#475569,stroke:#1e293b,color:#ffffff
-    class CORE done
-    class STATIC,UI,STATE,STORE partial
+    class CORE,STATE,STORE done
+    class STATIC,UI partial
     class SW,FN,GROQ,GEM planned
 ```
 
@@ -195,8 +195,7 @@ flowchart LR
     classDef done fill:#16a34a,stroke:#14532d,color:#ffffff
     classDef partial fill:#f59e0b,stroke:#92400e,color:#111111
     classDef planned fill:#475569,stroke:#1e293b,color:#ffffff
-    class SORT,LOOP,OUT done
-    class EV,EDIT partial
+    class SORT,LOOP,OUT,EV,EDIT done
 ```
 
 - Editing or deleting a past entry fixes every later number automatically.
@@ -306,8 +305,8 @@ expense-tracker/
 │   ├── summary.js                       ✅ numbers-only chat summary
 │   ├── validate.js                      ✅ settings, events, entry dates, PIN
 │   └── view.js                          ✅ everything the screens need, in one call
-├── 🔐 src/storage/                      🟡 Phase (b): IndexedDB, AES-GCM encryption, backup (tested; phone check pending)
-├── 🖥️ src/screens/ · src/components/    🟡 Setup, Lock, Today, History, Edit, Settings (b); Goals (c); Chat (e) planned
+├── 🔐 src/storage/                      ✅ Phase (b): IndexedDB, AES-GCM encryption, backup
+├── 🖥️ src/screens/ · src/components/    🟡 Setup, Lock, Today, History, Edit, Settings (b) and Goals (c) ✅; Chat (e) planned
 ├── 🧠 src/state/ · src/chat/            🟡 app state (b); chat client ⬜ (e)
 ├── 🔌 api/chat.js · api/_lib/           ⬜ Phase (e): the one serverless function
 ├── 🧪 tests/
@@ -345,7 +344,7 @@ expense-tracker/
 
 | Area | Measure | Status |
 |---|---|:---:|
-| Where data lives | On the phone only; no accounts, no server database | 🟡 built, phone check pending |
+| Where data lives | On the phone only; no accounts, no server database | ✅ |
 | Encryption at rest | AES-GCM data key, wrapped with a key from the 6-digit PIN (PBKDF2, 600,000 iterations) | ✅ tested |
 | PIN honesty | A short PIN can be guessed offline by someone who copies the storage; forgotten PIN = data lost without a backup | ✅ documented |
 | Trackers | No analytics, ads, error-reporting services, third-party fonts or CDNs | ✅ (by design, checked in d) |
@@ -353,7 +352,7 @@ expense-tracker/
 | AI requests | Numbers only; never notes, reasons or goal names (tested) | 🟡 summary ✅, function ⬜ |
 | Chat function | Passcode in constant time, rate limit, 8 KB limit, strict schema, no body logging | ⬜ (e) |
 | Secrets | Only in Vercel environment variables; `.env` gitignored; nothing secret in the app bundle | ✅ |
-| Backups | Weekly reminder; optional passphrase encryption; imports validated | ✅ tested (phone check pending) |
+| Backups | Weekly reminder; optional passphrase encryption; imports validated | ✅ tested |
 | Money maths | Whole rupees only, no floats (tested) | ✅ |
 
 ---
@@ -387,8 +386,8 @@ npm run build && npm run preview   # the built app with the same security header
 flowchart LR
     P0["✅ Proposal<br/>rules · security · decisions"]
     PA["✅ (a) Money rules<br/>pure module · 125 tests"]
-    PB["🟡 (b) Screens<br/>IndexedDB · encryption · PIN · backup"]
-    PC["🟡 (c) Goals screen<br/>progress · ETA · celebration"]
+    PB["✅ (b) Screens<br/>IndexedDB · encryption · PIN · backup"]
+    PC["✅ (c) Goals screen<br/>progress · ETA · celebration"]
     PD["⬜ (d) PWA + deploy<br/>offline · headers · Vercel"]
     PE["⬜ (e) AI chat<br/>function · Groq · Gemini"]
     P0 --> PA --> PB --> PC --> PD --> PE
@@ -396,8 +395,7 @@ flowchart LR
     classDef done fill:#16a34a,stroke:#14532d,color:#ffffff
     classDef partial fill:#f59e0b,stroke:#92400e,color:#111111
     classDef planned fill:#475569,stroke:#1e293b,color:#ffffff
-    class P0,PA done
-    class PB,PC partial
+    class P0,PA,PB,PC done
     class PD,PE planned
 ```
 

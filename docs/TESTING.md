@@ -16,24 +16,25 @@ npm test
 
 ## Manual checks on the phone
 
-### Phase (b)
-- [ ] Setup with the default values; PIN set and confirmed.
-- [ ] Three income entries in one day; each split card is correct.
-- [ ] Spend from each bucket, including Other (red) and more than a bucket holds.
-- [ ] Emergency withdrawal refuses an empty reason.
-- [ ] Edit and delete a past entry; balances update.
-- [ ] Close Chrome and reopen: data is still there and the PIN is asked.
-- [ ] Wrong PIN does not unlock.
-- [ ] In Chrome DevTools → Application → IndexedDB: no readable amounts or notes.
-- [ ] Export (plain and encrypted), clear the site data, import: everything is back.
-- [ ] Import a damaged file: nothing changes.
+### Phase (b): passed on the phone (2026-12-07)
+- [x] Setup with the default values; PIN set and confirmed.
+- [x] Three income entries in one day; each split card is correct.
+- [x] Spend from each bucket, including Other (red) and more than a bucket holds.
+- [x] Emergency withdrawal refuses an empty reason.
+- [x] Edit and delete a past entry; balances update.
+- [x] Close Chrome and reopen: data is still there and the PIN is asked.
+- [x] Wrong PIN does not unlock.
+- [x] After more than 2 minutes in another app, the PIN is asked again.
+- [x] In Chrome DevTools → Application → IndexedDB: no readable amounts or notes.
+- [x] Export (plain and encrypted), clear the site data, import: everything is back.
+- [x] Import a damaged file: nothing changes.
 
-### Phase (c)
-- [ ] Three goals fill in order; reordering changes which fills first.
-- [ ] The celebration shows once.
-- [ ] ETA says "Not enough data yet" with under 7 days.
-- [ ] "Goal done, I bought it": the price leaves Savings and the next goal keeps its progress.
-- [ ] Deleting the "Goal bought" entry in History brings the goal back.
+### Phase (c): passed on the phone (2026-12-07)
+- [x] Three goals fill in order; reordering changes which fills first.
+- [x] The celebration shows once.
+- [x] ETA says "Not enough data yet" with under 7 days.
+- [x] "Goal done, I bought it": the price leaves Savings and the next goal keeps its progress.
+- [x] Deleting the "Goal bought" entry in History brings the goal back.
 
 ### Phase (d)
 - [ ] "Add to Home screen" works; the app opens full screen.

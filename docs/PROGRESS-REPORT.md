@@ -13,8 +13,8 @@ Labels used: **Done + tested** · **Done, not tested** · **Placeholder** (file 
 | — | Proposal (`PROPOSAL.md`) | Done; all 16 questions answered (every recommendation accepted, `docs/DECISIONS.md`) |
 | — | Project files and folders (scaffold) | Done: config files written, source files are placeholders |
 | (a) | Allocation module + unit tests | **Done + tested** (124 tests pass; mutation check 17/17 caught) |
-| (b) | Screens + IndexedDB + PIN + backup | **Done + tested in a desktop browser** (34 storage tests; mutation check 11/11). Phone checklist **not reported yet** (the user approved Phase c on 2026-12-07 without sending results) |
-| (c) | Goals | **Done + tested in a desktop browser** (11 new tests; mutation check 6/6). Phone checklist **not done yet** |
+| (b) | Screens + IndexedDB + PIN + backup | **Done + tested** (34 storage tests; mutation check 11/11; desktop browser; phone checklist passed 2026-12-07) |
+| (c) | Goals | **Done + tested** (11 new tests; mutation check 6/6; desktop browser; phone checklist passed 2026-12-07) |
 | (d) | PWA + Vercel deploy | Planned |
 | (e) | Chatbot + serverless function | Planned |
 
@@ -147,6 +147,12 @@ Goal names are stored encrypted and never leave the phone (Q13; the chat summary
 **Checked in a desktop browser** (made-up goals, Savings Rs 330): goals filled strictly in order (laptop 330, shoes 0); moving the shoes up filled them and showed the celebration; after closing it and reloading, it did **not** show again; "I bought it" took Rs 200 from Savings while the laptop kept its Rs 130; History showed "Goal bought · Test shoes"; deleting that entry restored the goal and Savings with no second celebration; the raw database held no goal names; no console errors under the strict CSP.
 
 **Not tested yet:** the phone; an ETA with 7+ days of real data (covered only by the unit tests).
+
+### 2026-12-07: Phone checks for Phases (b) and (c) (passed)
+
+The user ran both phone checklists (`docs/TESTING.md`) on their Android phone in Chrome, reaching the built app as localhost over USB (`adb reverse`), and reported that **all passed**. This covers what the browser check could not: export (plain and encrypted), clearing the data and importing it back, importing a damaged file, auto-lock after 2 minutes, reordering and buying goals, and restoring a bought goal. The results are the user's report; no details or screenshots were recorded.
+
+**Still not tested:** the app on an https address (Phase d), installing it to the home screen, and working offline.
 
 ---
 
