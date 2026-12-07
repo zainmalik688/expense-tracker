@@ -15,7 +15,7 @@ Labels used: **Done + tested** · **Done, not tested** · **Placeholder** (file 
 | (a) | Allocation module + unit tests | **Done + tested** (124 tests pass; mutation check 17/17 caught) |
 | (b) | Screens + IndexedDB + PIN + backup | **Done + tested** (34 storage tests; mutation check 11/11; desktop browser; phone checklist passed 2026-12-07) |
 | (c) | Goals | **Done + tested** (11 new tests; mutation check 6/6; desktop browser; phone checklist passed 2026-12-07) |
-| (d) | PWA + Vercel deploy | Planned |
+| (d) | PWA + Vercel deploy | **PWA done + tested locally** (offline check in headless Chrome). **Not deployed yet** (waiting for the user to connect Vercel) |
 | (e) | Chatbot + serverless function | Planned |
 
 Deployed: nothing yet.
@@ -154,6 +154,25 @@ The user ran both phone checklists (`docs/TESTING.md`) on their Android phone in
 
 **Still not tested:** the app on an https address (Phase d), installing it to the home screen, and working offline.
 
+### 2026-12-07: Phase (d) part 1, installable PWA (Done + tested locally; not deployed)
+
+**Packages:** vite-plugin-pwa 2.0 (dev). `npm audit` now reports 4 moderate advisories in `glob`/`minimatch` inside `workbox-build`. They run only on the build machine, on our own files, and never reach the phone; the "fix" would downgrade the plugin to an older major version, so it was not applied.
+
+**Built:**
+
+| File | What it does |
+|---|---|
+| `vite.config.js` | vite-plugin-pwa: manifest (name, dark colours, portrait, icons), service worker that precaches only the app's own files, **no runtime caching**, `/api/*` excluded from the offline fallback, registered by an external `registerSW.js` (no inline script), auto-update |
+| `public/` | PNG icons 64/192/512, a maskable 512 with a dark full-bleed background, an apple-touch icon and `favicon.ico`, made once from `icon.svg` with `@vite-pwa/assets-generator` (not kept as a dependency) |
+| `index.html` | favicon and apple-touch-icon links |
+| `vercel.json` | framework vite, `npm ci`, `npm run build`, output `dist`; `/sw.js` sent with `no-cache` so updates arrive; the security headers are unchanged |
+| `package.json` | Node pinned to `24.x` (Vercel would otherwise pick its newest Node for `>=24`) |
+| `api/chat.js` | A stub that answers 503 "not_available" and reads nothing, so the first deployment has a valid function. Phase (e) replaces it |
+
+**Tested locally** (`npm run preview` with the vercel.json headers; a throwaway headless Chrome profile driven by a small script): the service worker activated and controlled the page with 13 files cached; **with the network switched off, a reload still opened the app**; `/api/chat` was **not** served from the cache offline; the only host requested was `localhost`; no CSP errors. All 170 unit tests still pass.
+
+**Not tested yet:** the Vercel deployment and its real headers, installing to the phone's home screen, airplane mode on the phone.
+
 ---
 
 ## 3. Difficulties faced (problem, cause, fix)
@@ -178,6 +197,10 @@ The user ran both phone checklists (`docs/TESTING.md`) on their Android phone in
 | 16 | 2026-12-07 | Opening the app on the phone over a plain Wi-Fi address (`http://192.168…`) would break encryption | Browsers only allow WebCrypto on a secure address (https or localhost) | The app now refuses to run on an insecure address and says why. For phone testing, the phone reaches the PC as localhost over USB (`adb reverse`); real use will be on https after Phase (d) |
 | 17 | 2026-12-07 | The first version of `moveGoal` was hard to read (one long filter line) | Written too cleverly | Rewritten as a plain loop that returns only the goals whose order changed, before any test ran |
 | 18 | 2026-12-07 | The Phase (b) report update deleted the "## 3. Difficulties faced" heading | The edit replaced the start of that heading line and did not put it back | Heading restored. Edits now match whole lines only |
+| 19 | 2026-12-07 | The first maskable icon had a white border | The icon generator pads maskable icons with white by default | Regenerated with the icon's own dark background (#0f1115) |
+| 20 | 2026-12-07 | The build failed after adding the service worker settings | The backslashes in the `/api` pattern were lost when the file was written from a script | Fixed with the file editor; the built service worker shows the pattern `/^/api//` |
+| 21 | 2026-12-07 | The service worker would not register in the first local test | The preview server had been started before `sw.js` existed and lists its files only at start-up | Restarted the preview server |
+| 22 | 2026-12-07 | Service workers still could not register in the app's built-in test browser, even a harmless one | That browser does not allow service workers | Tested offline mode in a separate headless Chrome with a throwaway profile instead |
 
 ---
 
