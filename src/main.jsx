@@ -1,4 +1,14 @@
-// src/main.jsx
-// STATUS: placeholder, no code yet. Written in Phase (b).
-//
-// PURPOSE: App entry: mounts <App /> into #root and imports index.css.
+// App entry: mounts <App /> into #root.
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "./index.css";
+import { AppProvider } from "./state/AppState.jsx";
+import App from "./App.jsx";
+
+createRoot(document.getElementById("root")).render(
+  <StrictMode>
+    <AppProvider>
+      <App />
+    </AppProvider>
+  </StrictMode>,
+);

@@ -1,9 +1,20 @@
-/*
- * src/index.css
- * STATUS: placeholder, no code yet. Written in Phase (b).
- * 
- * PURPOSE: Global styles: Tailwind import, dark theme, system font stack, large numbers.
- * 
- * WILL CONTAIN:
- *   No external fonts (privacy rule P3).
- */
+/* Global styles. Dark theme only, system fonts only (no external fonts: privacy rule P3). */
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #0b0f14;
+  color: #e6e9ef;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+/* Amounts line up when stacked. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
