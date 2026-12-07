@@ -1,13 +1,31 @@
 // Vite + Vitest configuration.
-// Phase (a): tests only. Phase (b) adds the React and Tailwind plugins,
 // Phase (d) adds vite-plugin-pwa (with injectRegister: "script", never "inline").
 import { defineConfig } from "vitest/config";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import vercel from "./vercel.json" with { type: "json" };
+
+// `npm run preview` sends the same security headers as Vercel, so a CSP problem shows
+// up before deploying. "upgrade-insecure-requests" is left out locally because the
+// preview runs on plain http.
+const previewHeaders = Object.fromEntries(
+  vercel.headers
+    .find((rule) => rule.source === "/(.*)")
+    .headers.map(({ key, value }) => [key, value.replace(/;\s*upgrade-insecure-requests/, "")]),
+);
 
 export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  build: {
+    sourcemap: false, // no source maps on the public site
+  },
+  preview: {
+    headers: previewHeaders,
+  },
   test: {
     environment: "node",
-    // tests/storage (Phase b) and tests/api (Phase e) are still placeholders with no
-    // tests, which Vitest treats as failures. Add them here when they are written.
-    include: ["tests/core/**/*.test.js"],
+    // tests/api (Phase e) is still a placeholder with no tests, which Vitest treats
+    // as a failure. Add it here when it is written.
+    include: ["tests/core/**/*.test.js", "tests/storage/**/*.test.js"],
   },
 });
