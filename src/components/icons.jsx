@@ -23,6 +23,7 @@ const PATHS = {
     </>
   ),
   check: <path d="M5 12l5 5 9-10" />,
+  chevron: <path d="M9 6l6 6-6 6" />,
   today: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />,
   history: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
   chat: <path d="M4 5h16v11H9l-5 4z" />,

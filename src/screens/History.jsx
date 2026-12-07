@@ -3,6 +3,7 @@
 import { useApp } from "../state/AppState.jsx";
 import { formatDay } from "../core/dates.js";
 import { formatPKR } from "../core/money.js";
+import { Icon } from "../components/icons.jsx";
 import { BUCKET_LABELS, TYPE_LABELS, card } from "../components/ui.js";
 
 const newestFirst = (a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : b.at - a.at || b.seq - a.seq);
@@ -22,6 +23,7 @@ export default function History({ onEdit }) {
   return (
     <div className="space-y-4">
       <h1 className="text-[26px] font-extrabold tracking-tight">History</h1>
+      <p className="text-sm text-muted">Tap an entry to change it or delete it.</p>
       {groups.map((group) => (
         <section key={group.date} className={card}>
           <h2 className="mb-2 text-sm text-muted">{formatDay(group.date)}</h2>
@@ -43,7 +45,7 @@ export default function History({ onEdit }) {
               const text = event.reason ?? event.note;
               const body = (
                 <>
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1">
                     <span className={red ? "text-danger" : ""}>{title}</span>
                     {text && <span className="block truncate text-xs text-muted">{text}</span>}
                   </span>
@@ -61,9 +63,10 @@ export default function History({ onEdit }) {
                     <button
                       type="button"
                       onClick={() => onEdit(event.id)}
-                      className="flex w-full items-center justify-between py-2 text-left"
+                      className="flex min-h-11 w-full items-center justify-between gap-2 py-2 text-left"
                     >
                       {body}
+                      <Icon name="chevron" className="h-4 w-4 shrink-0 text-muted" />
                     </button>
                   ) : (
                     <div className="flex items-center justify-between py-2 text-muted">{body}</div>
