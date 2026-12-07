@@ -36,12 +36,18 @@ npm test
 - [x] "Goal done, I bought it": the price leaves Savings and the next goal keeps its progress.
 - [x] Deleting the "Goal bought" entry in History brings the goal back.
 
-### Phase (d)
-- [ ] "Add to Home screen" works; the app opens full screen.
-- [ ] Airplane mode: the app opens and all screens work (except Chat). (Checked locally in headless Chrome on 2026-12-07; the phone check is still to do.)
-- [ ] `curl -I` on the site shows every header from `vercel.json`.
-- [ ] DevTools Network tab: no request to any other domain.
-- [ ] No CSP errors in the console.
+### Phase (d): passed on the phone (2026-12-07)
+- [x] "Add to Home screen" works; the app opens full screen.
+- [x] Airplane mode: the app opens and works offline (user's report and screenshot, 2026-12-07).
+- [x] `curl -I` on the site shows every header from `vercel.json` (checked on the live site 2026-12-07; `/sw.js` no-cache, `/api/chat` 503 no-store).
+- [x] No request to any other domain (live site, headless Chrome, 2026-12-07).
+- [x] No CSP errors in the console (live site, headless Chrome, 2026-12-07).
+
+### Usability fixes (2026-12-07)
+- [ ] Typing an income shows "If you add Rs …, it goes to:" with Medicine, Food, Outing Fund and Savings before saving.
+- [ ] After adding, "Today's income … went to:" stays on Today (also after closing and reopening).
+- [ ] "Undo last income" asks first, then removes it and the balances go back.
+- [ ] History says "Tap an entry to change it or delete it"; tapping a row opens Edit, where "Delete this entry" works.
 
 ### Phase (e)
 - [ ] Wrong passcode → error message, no AI call.

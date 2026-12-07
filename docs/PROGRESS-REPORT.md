@@ -15,10 +15,10 @@ Labels used: **Done + tested** · **Done, not tested** · **Placeholder** (file 
 | (a) | Allocation module + unit tests | **Done + tested** (124 tests pass; mutation check 17/17 caught) |
 | (b) | Screens + IndexedDB + PIN + backup | **Done + tested** (34 storage tests; mutation check 11/11; desktop browser; phone checklist passed 2026-12-07) |
 | (c) | Goals | **Done + tested** (11 new tests; mutation check 6/6; desktop browser; phone checklist passed 2026-12-07) |
-| (d) | PWA + Vercel deploy | **PWA done + tested locally** (offline check in headless Chrome). **Not deployed yet** (waiting for the user to connect Vercel) |
+| (d) | PWA + Vercel deploy | **Done + tested**: deployed; live headers and offline check in headless Chrome; installed on the phone and works offline (2026-12-07) |
 | (e) | Chatbot + serverless function | Planned |
 
-Deployed: nothing yet.
+Deployed: the app on Vercel Hobby (a `vercel.app` address; the address is kept out of this report). `/api/chat` is still the Phase (d) stub.
 
 ---
 
@@ -194,6 +194,34 @@ No app logic changed. `npm test`: **170/170 pass**; the build passes.
 
 **Not tested yet:** the phone; text contrast was chosen to pass 4.5:1 but not measured with a tool.
 
+### 2026-12-07: Phase (d) part 2, Vercel deployment (Done + checked; phone not yet)
+
+The user imported the GitHub repository into Vercel (Hobby) and it deployed to production in about 14 seconds. Vercel's own preview picture showed the old dark screen; the live site itself serves the warm theme (theme colour `#f4d9c6` in the page and the manifest).
+
+**Checked on the live site:**
+- **Headers** (`curl`): `/`, `/sw.js`, `/manifest.webmanifest` and `/api/chat` all carry the CSP (`default-src 'self'`, `connect-src 'self'`, `frame-ancestors 'none'`, `upgrade-insecure-requests`), HSTS, `nosniff`, `no-referrer`, the Permissions-Policy and the cross-origin headers. `/sw.js` is `no-cache`; `/api/chat` answers **503 `not_available`** with `no-store`.
+- **Offline** (headless Chrome, throwaway profile): the service worker installed and took control (13 files cached), a reload **with the network off still opened the app**, `/api/chat` was not served from the cache, and the only host requested was the app's own address. No CSP errors.
+
+**Not tested yet:** installing to the phone's home screen and airplane mode on the phone. Speed Insights and Analytics stay off.
+
+### 2026-12-07: Phone check of the live app, and usability fixes (fixes browser-tested; phone not yet)
+
+**Phone check (user's report with a screenshot):** the app installed from the live site and **works offline** on the phone. Phase (d) is done.
+
+The user found the app hard to use in three places:
+
+| Problem the user reported | Cause | Change |
+|---|---|---|
+| An income was added by mistake and could not be deleted | Deleting was possible (History → tap the entry → Delete), but nothing said so | Today has **"Undo last income (Rs …)"**, which asks first. History says **"Tap an entry to change it or delete it"** and every editable row shows an arrow |
+| After adding income it should show what went to Medicine, Food and Outing | The split was shown only right after adding, and disappeared when the app was reopened | Today always shows **"Today's income Rs … went to:"** (all of today's incomes added together), worked out from the log |
+| It should also show how much to save | — | While typing an amount, a live **"If you add Rs …, it goes to:"** preview shows Medicine, Food, Outing Fund and **"Savings (put this aside)"**. Nothing is saved until "Add income" is tapped |
+
+The preview replays the whole log with the typed income added, using the same core code as the real split, so it can never disagree with what is saved. No core rule changed.
+
+**Checked in the browser at phone size** (made-up data): with Rs 2,500 already added, typing Rs 1,500 previewed 0 / 0 / 0 / 1,500 (the buckets were already full), and today's card showed 120 / 500 / 1,000 / 880; "Undo" asked first, then removed the income: balances went back to 0 and the preview changed to 120 / 500 / 880 / 0. History showed the new hint. No CSP errors. `npm test` 170/170; build passes.
+
+**Not tested yet:** these changes on the phone (they reach it after the next push to GitHub, which Vercel deploys).
+
 ---
 
 ## 3. Difficulties faced (problem, cause, fix)
@@ -225,6 +253,8 @@ No app logic changed. `npm test`: **170/170 pass**; the build passes.
 | 23 | 2026-12-07 | The Goals tab showed no icon after the redesign | The tab is called "Goals" but the icon was stored as "goal" | Renamed the icon to "goals" |
 | 24 | 2026-12-07 | Input boxes were hard to see on the peach Setup screen | Their sand colour was too close to the peach background | Inputs are now cream with a thin brown border, visible on both peach and cream |
 | 25 | 2026-12-07 | The rebuilt app was first checked on a preview server that should have been stopped | Stopping the background task did not end the server process | Ended the process itself and started the preview again |
+| 26 | 2026-12-07 | The first offline check on the live site found no service worker | The check waited only 4 s; on this connection the worker took about 35 s to download its files and start | Re-ran the check waiting until the worker was active (up to 60 s); it then passed |
+| 27 | 2026-12-07 | The user could not find how to delete an income added by mistake | Delete was only inside Edit, opened by tapping a History row, with no hint | Added "Undo last income" on Today, a hint and arrows in History |
 
 ---
 

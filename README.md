@@ -74,8 +74,9 @@ It shows one honest number, **"safe to spend today"**, keeps an editable history
 | **Phase (a): money rules** | ✅ | Pure module `src/core/`: allocation, medicine cycle, midnight sweep, event replay, safe-to-spend, averages, goals, chat summary. **125 unit tests pass** (124 in Phase a, 1 date-label test added in b); a mutation check broke 17 rules one at a time and the tests caught all 17 |
 | Phase (b): screens, encrypted storage, PIN, backup | ✅ | **34 storage tests pass** (mutation check 11/11); checked in a desktop browser under the real security headers; **phone checklist passed** |
 | Phase (c): goals screen | ✅ | Built: add, edit, reorder, delete, progress bars, ETA, one-time celebration, "Goal done, I bought it". 11 new tests (mutation check 6/6), a desktop browser check and the **phone checklist passed** |
-| Phase (d): installable PWA + Vercel deploy | 🟡 | Installable and works offline (tested locally in Chrome: offline reload works, `/api` never cached, no outside requests). **Not deployed yet** |
-| Warm theme (peach, cream, bucket colours, icon tiles) | 🟡 | Browser-checked at phone size, no CSP errors; phone check pending |
+| Phase (d): installable PWA + Vercel deploy | ✅ | **Deployed on Vercel.** Live security headers checked; works offline (headless Chrome and on the phone: installed to the home screen, opens in airplane mode) |
+| Warm theme (peach, cream, bucket colours, icon tiles) | ✅ | Browser-checked at phone size, no CSP errors; seen on the phone |
+| Easier Today and History | 🟡 | Live split preview while typing income, today's split always shown, "Undo last income", History edit hint. Browser-checked; phone check pending |
 | Phase (e): AI chat + serverless function | ⬜ | The numbers-only summary builder is done and tested in Phase (a) |
 
 ---
