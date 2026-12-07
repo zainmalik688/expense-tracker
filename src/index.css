@@ -1,11 +1,34 @@
-/* Global styles. Dark theme only, system fonts only (no external fonts: privacy rule P3). */
+/* Global styles. Warm light theme; system fonts only (no external fonts: privacy rule P3).
+   Colours come from the approved design (peach ground, cream cards, ink hero card,
+   one colour per bucket). Use them as Tailwind classes: bg-cream, text-muted, bg-plum … */
 @import "tailwindcss";
 
+@theme {
+  --color-peach: #f4d9c6; /* page background */
+  --color-cream: #fff8f1; /* cards */
+  --color-sand: #f6e9dd; /* inputs, quiet buttons */
+  --color-line: #f0e2d6; /* dividers */
+  --color-track: #efe1d4; /* empty part of a progress bar */
+  --color-pill: #f4c9ae; /* selected tab, pressed keys */
+  --color-ink: #1b1714; /* text, hero card, main button */
+  --color-muted: #5c4636; /* secondary text on light */
+  --color-ink-muted: #d9c7b8; /* secondary text on ink */
+  --color-plum: #6b3550; /* Medicine */
+  --color-terra: #c8643b; /* Food */
+  --color-terra-light: #e07a4f; /* accent on ink */
+  --color-mustard: #d9a43a; /* Outing */
+  --color-mustard-soft: #f7e3b5; /* notices */
+  --color-forest: #24483a; /* Savings, goals, good news */
+  --color-forest-light: #6fb08f; /* forest on ink */
+  --color-danger: #a3311b; /* red amounts, errors */
+  --color-danger-soft: #f3d4cc;
+}
+
 :root {
-  color-scheme: dark;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: #0b0f14;
-  color: #e6e9ef;
+  color-scheme: light;
+  font-family: system-ui, Roboto, "Segoe UI", sans-serif;
+  background: var(--color-peach);
+  color: var(--color-ink);
   -webkit-tap-highlight-color: transparent;
 }
 
