@@ -8,6 +8,8 @@ import { karachiDate } from "../core/dates.js";
 import { eventErrors } from "../core/validate.js";
 import { replay } from "../core/replay.js";
 import { computeView } from "../core/view.js";
+import { moveGoal } from "../core/goals.js";
+import { GOAL_NAME_MAX, goalSchema } from "../storage/backupSchema.js";
 import { changePin as rewrapPin, unlockVault } from "../storage/crypto.js";
 import { requestPersistentStorage } from "../storage/db.js";
 import * as store from "../storage/store.js";
@@ -31,6 +33,23 @@ function useToday() {
     };
   }, []);
   return today;
+}
+
+// The order for a new goal: after every active goal.
+function nextOrder(goals) {
+  return Math.max(-1, ...goals.filter((g) => !g.archivedAt).map((g) => g.order)) + 1;
+}
+
+function withoutArchive(goal) {
+  const { archivedAt: _archivedAt, ...rest } = goal;
+  return rest;
+}
+
+// Replaces goals by id and adds new ones.
+function mergeGoals(goals, changed) {
+  const byId = new Map(changed.map((g) => [g.id, g]));
+  const kept = goals.map((g) => byId.get(g.id) ?? g);
+  return [...kept, ...changed.filter((g) => !goals.some((old) => old.id === g.id))];
 }
 
 // Returns null if the log is fine, or a message for the user.
@@ -135,12 +154,66 @@ export function AppProvider({ children }) {
     return { ok: true, id: event.id };
   }
 
+  // Deleting a "goal bought" entry also brings the goal back (at the end of the list).
   async function removeEntry(id) {
+    const event = data.events.find((e) => e.id === id);
     const nextEvents = data.events.filter((e) => e.id !== id);
     const error = checkLog(nextEvents, today);
     if (error) return { ok: false, error };
-    await store.deleteEvent(id);
-    setData((d) => ({ ...d, events: nextEvents }));
+    const bought = event?.type === "goal_bought" ? data.goals.find((g) => g.id === event.goalId) : null;
+    const restored = bought?.archivedAt ? [{ ...withoutArchive(bought), order: nextOrder(data.goals) }] : [];
+    await store.writeChanges(keyRef.current, { deleteEvents: [id], putGoals: restored });
+    setData((d) => ({ ...d, events: nextEvents, goals: mergeGoals(d.goals, restored) }));
+    return { ok: true };
+  }
+
+  // Validates and saves changed goals. Returns { ok } or { ok: false, error }.
+  async function saveGoals(changed) {
+    if (changed.some((goal) => !goalSchema.safeParse(goal).success)) {
+      return { ok: false, error: `Give the goal a name (up to ${GOAL_NAME_MAX} characters) and an amount.` };
+    }
+    await store.writeChanges(keyRef.current, { putGoals: changed });
+    setData((d) => ({ ...d, goals: mergeGoals(d.goals, changed) }));
+    return { ok: true };
+  }
+
+  function addGoal({ name, amount }) {
+    const goal = { id: crypto.randomUUID(), name: name.trim(), amount, order: nextOrder(data.goals), createdAt: Date.now() };
+    return saveGoals([goal]);
+  }
+
+  function updateGoal(id, { name, amount }) {
+    const goal = data.goals.find((g) => g.id === id);
+    return saveGoals([{ ...goal, name: name.trim(), amount }]);
+  }
+
+  function moveGoalBy(id, direction) {
+    return saveGoals(moveGoal(data.goals, id, direction));
+  }
+
+  function markCelebrated(id) {
+    const goal = data.goals.find((g) => g.id === id);
+    return saveGoals([{ ...goal, celebratedAt: Date.now() }]);
+  }
+
+  async function deleteGoal(id) {
+    await store.writeChanges(keyRef.current, { deleteGoals: [id] });
+    setData((d) => ({ ...d, goals: d.goals.filter((g) => g.id !== id) }));
+  }
+
+  // "Goal done, I bought it" (Q10): the money leaves Savings and the goal is archived,
+  // so the goals after it keep their progress. Both are written together.
+  async function buyGoal(id, amount) {
+    const now = Date.now();
+    const seq = Math.max(0, ...data.events.map((e) => e.seq)) + 1;
+    const event = { id: crypto.randomUUID(), seq, at: now, type: "goal_bought", date: today, amount, goalId: id };
+    const nextEvents = [...data.events, event];
+    const problems = eventErrors(event);
+    const error = problems.length > 0 ? problems[0] : checkLog(nextEvents, today);
+    if (error) return { ok: false, error };
+    const goal = { ...data.goals.find((g) => g.id === id), archivedAt: now };
+    await store.writeChanges(keyRef.current, { putEvents: [event], putGoals: [goal] });
+    setData((d) => ({ ...d, events: nextEvents, goals: mergeGoals(d.goals, [goal]) }));
     return { ok: true };
   }
 
@@ -190,6 +263,12 @@ export function AppProvider({ children }) {
     changePin,
     replaceData,
     wipe,
+    addGoal,
+    updateGoal,
+    moveGoalBy,
+    markCelebrated,
+    deleteGoal,
+    buyGoal,
   };
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
