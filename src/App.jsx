@@ -16,9 +16,9 @@ import { card } from "./components/ui.js";
 function Planned({ title, phase, text }) {
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">{title}</h1>
-      <div className={`${card} text-slate-400`}>
-        <p className="font-semibold text-slate-200">Coming in Phase ({phase})</p>
+      <h1 className="text-[26px] font-extrabold tracking-tight">{title}</h1>
+      <div className={`${card} text-muted`}>
+        <p className="font-semibold text-ink">Coming in Phase ({phase})</p>
         <p className="text-sm">{text}</p>
       </div>
     </div>
@@ -35,7 +35,7 @@ export default function App() {
   if (!window.isSecureContext || !globalThis.crypto?.subtle) {
     return (
       <main className="mx-auto max-w-md p-4 pt-12">
-        <div className={`${card} space-y-2 text-amber-200`}>
+        <div className="space-y-2 rounded-[22px] bg-mustard-soft p-4 text-ink">
           <p className="text-lg font-semibold">This address is not secure</p>
           <p className="text-sm">
             The app encrypts your data, and the browser only allows that on a secure (https) address or on
@@ -61,7 +61,7 @@ export default function App() {
 
   let screen;
   if (app.view.error) {
-    screen = <div className={`${card} text-red-300`}>{app.view.error}</div>;
+    screen = <div className={`${card} text-danger`}>{app.view.error}</div>;
   } else if (editingId) {
     screen = <EditEntry id={editingId} onDone={() => setEditingId(null)} />;
   } else if (tab === "Today") {

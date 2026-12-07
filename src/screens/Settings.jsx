@@ -15,7 +15,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 function Section({ title, children }) {
   return (
     <section className={`${card} space-y-4`}>
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="text-lg font-extrabold">{title}</h2>
       {children}
     </section>
   );
@@ -40,7 +40,7 @@ function MoneySettings() {
     <Section title="Money settings">
       <form onSubmit={save} className="space-y-4" noValidate>
         <SettingsFields values={values} setValues={setValues} errors={errors} />
-        {message && <p className="text-sm text-emerald-300">{message}</p>}
+        {message && <p className="text-sm text-forest">{message}</p>}
         <button type="submit" className={button}>
           Save settings
         </button>
@@ -113,12 +113,12 @@ function Security() {
         <PinField id="pin-old" text="Current PIN" value={pins.old} onChange={(v) => setPins({ ...pins, old: v })} />
         <PinField id="pin-new" text="New 6-digit PIN" value={pins.next} onChange={(v) => setPins({ ...pins, next: v })} />
         <PinField id="pin-again" text="New PIN again" value={pins.again} onChange={(v) => setPins({ ...pins, again: v })} />
-        {message && <p className="text-sm text-slate-300">{message}</p>}
+        {message && <p className="text-sm text-ink">{message}</p>}
         <button type="submit" className={buttonQuiet} disabled={busy}>
           {busy ? "Changing…" : "Change PIN"}
         </button>
       </form>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted">
         Your data is encrypted with a key protected by your PIN. A 6-digit PIN can still be guessed by someone who
         copies this phone's browser storage and has a lot of computing time, so keep backups and keep the phone locked.
       </p>
@@ -202,7 +202,7 @@ function Backup() {
 
   return (
     <Section title="Backup">
-      <p className="text-sm text-slate-400">
+      <p className="text-sm text-muted">
         Last backup: {data.prefs.lastBackupAt ? new Date(data.prefs.lastBackupAt).toLocaleString() : "never"}
       </p>
       <div>
@@ -217,17 +217,17 @@ function Backup() {
           value={passphrase}
           onChange={(e) => setPassphrase(e.target.value)}
         />
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-muted">
           Without a passphrase the file holds your entries and notes in plain text. With one, forget it and the file
           cannot be opened.
         </p>
       </div>
-      {exportMessage && <p className="text-sm text-slate-300">{exportMessage}</p>}
+      {exportMessage && <p className="text-sm text-ink">{exportMessage}</p>}
       <button type="button" className={button} disabled={busy} onClick={onExport}>
         Save backup file
       </button>
 
-      <hr className="border-slate-800" />
+      <hr className="border-line" />
       <div>
         <label htmlFor="import-file" className={label}>
           Import a backup (replaces everything on this phone)
@@ -252,7 +252,7 @@ function Backup() {
           </button>
         </div>
       )}
-      {importMessage && <p className="text-sm text-slate-300">{importMessage}</p>}
+      {importMessage && <p className="text-sm text-ink">{importMessage}</p>}
       {checked?.ok && (
         <div className="space-y-3 text-sm">
           <p>
@@ -260,7 +260,7 @@ function Backup() {
             {plural(checked.preview.goals, "goal", "goals")}, from{" "}
             {formatDay(checked.preview.from)} to {formatDay(checked.preview.to)}.
           </p>
-          <p className="text-amber-200">
+          <p className="text-ink">
             Importing replaces all data on this phone. Your current data will be saved to a backup file first.
           </p>
           <button type="button" className={buttonDanger} disabled={busy} onClick={onReplace}>
@@ -277,7 +277,7 @@ function DangerZone() {
   const [text, setText] = useState("");
   return (
     <Section title="Delete all data">
-      <p className="text-sm text-slate-400">This deletes everything on this phone. It cannot be undone.</p>
+      <p className="text-sm text-muted">This deletes everything on this phone. It cannot be undone.</p>
       <label htmlFor="wipe-text" className={label}>
         Type DELETE to confirm
       </label>
@@ -301,8 +301,8 @@ export default function Settings() {
   const { today } = useApp();
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Settings</h1>
-      <p className="text-sm text-slate-400">
+      <h1 className="text-[26px] font-extrabold tracking-tight">Settings</h1>
+      <p className="text-sm text-muted">
         Today is {formatDay(today)} in Pakistan. If this is wrong, fix the phone's date and time.
       </p>
       <MoneySettings />

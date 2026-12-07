@@ -19,7 +19,7 @@ export default function EditEntry({ id, onDone }) {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Edit entry</h1>
+      <h1 className="text-[26px] font-extrabold tracking-tight">Edit entry</h1>
       <EntryForm
         initial={event}
         today={today}
@@ -36,13 +36,13 @@ export default function EditEntry({ id, onDone }) {
         </button>
       ) : (
         <div className="space-y-2">
-          <p className="text-sm text-slate-300">Delete it? Every later balance will be worked out again.</p>
+          <p className="text-sm text-ink">Delete it? Every later balance will be worked out again.</p>
           <button type="button" className={buttonDanger} onClick={remove}>
             Yes, delete
           </button>
         </div>
       )}
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS, LIMITS } from "../core/validate.js";
 import { formatPKR } from "../core/money.js";
 import PinPad from "../components/PinPad.jsx";
 import AmountInput from "../components/AmountInput.jsx";
-import { button, card, input, label } from "../components/ui.js";
+import { button, input, label } from "../components/ui.js";
 
 // Settings may be 0 (unlike entries), so they have their own check.
 export function parseSetting(text, [min, max]) {
@@ -105,8 +105,8 @@ export default function Setup({ onDone }) {
   if (step === "settings") {
     return (
       <form onSubmit={next} className="mx-auto max-w-md space-y-5 p-4" noValidate>
-        <h1 className="text-2xl font-bold">Welcome</h1>
-        <p className="text-slate-400">Set your numbers. You can change them later in Settings.</p>
+        <h1 className="text-[26px] font-extrabold tracking-tight">Welcome</h1>
+        <p className="text-muted">Set your numbers. You can change them later in Settings.</p>
         <SettingsFields values={values} setValues={setValues} errors={errors} />
         <button type="submit" className={button}>
           Next: choose a PIN
@@ -117,14 +117,14 @@ export default function Setup({ onDone }) {
 
   return (
     <div className="mx-auto max-w-md space-y-6 p-4">
-      <h1 className="text-2xl font-bold">{step === "confirm" ? "Enter the PIN again" : "Choose a 6-digit PIN"}</h1>
-      <div className={`${card} text-sm text-amber-200`}>
+      <h1 className="text-[26px] font-extrabold tracking-tight">{step === "confirm" ? "Enter the PIN again" : "Choose a 6-digit PIN"}</h1>
+      <div className="rounded-[22px] bg-mustard-soft p-4 text-sm text-ink">
         Your data is encrypted with this PIN. <strong>If you forget it, your data is lost</strong> unless you have a
         backup file. Nobody can reset it.
       </div>
-      {message && <p className="text-red-400">{message}</p>}
+      {message && <p className="text-danger">{message}</p>}
       {step === "saving" ? (
-        <p className="text-center text-slate-400">Setting up encryption…</p>
+        <p className="text-center text-muted">Setting up encryption…</p>
       ) : (
         <PinPad
           key={step}

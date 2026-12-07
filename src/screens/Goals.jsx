@@ -8,7 +8,7 @@ import { GOAL_NAME_MAX } from "../storage/backupSchema.js";
 import AmountInput from "../components/AmountInput.jsx";
 import ProgressBar from "../components/ProgressBar.jsx";
 import { etaText } from "../components/NextGoal.jsx";
-import { button, buttonDanger, buttonQuiet, card, input, label } from "../components/ui.js";
+import { button, buttonDanger, buttonQuiet, card, heroCard, input, label } from "../components/ui.js";
 
 function GoalForm({ initial, submitText, onSubmit, onCancel }) {
   const [name, setName] = useState(initial?.name ?? "");
@@ -41,10 +41,10 @@ function GoalForm({ initial, submitText, onSubmit, onCancel }) {
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        {errors.name && <p className="mt-1 text-sm text-red-400">{errors.name}</p>}
+        {errors.name && <p className="mt-1 text-sm text-danger">{errors.name}</p>}
       </div>
       <AmountInput id={`goal-amount-${id}`} label="Amount" value={amount} onChange={setAmount} error={errors.amount} />
-      {errors.form && <p className="text-sm text-red-400">{errors.form}</p>}
+      {errors.form && <p className="text-sm text-danger">{errors.form}</p>}
       <div className="flex gap-3">
         {onCancel && (
           <button type="button" className={buttonQuiet} onClick={onCancel}>
@@ -74,7 +74,7 @@ function BuyForm({ goal, onBuy, onCancel }) {
   return (
     <form onSubmit={submit} className="space-y-3" noValidate>
       <AmountInput id={`buy-${goal.id}`} label="What did it cost?" value={amount} onChange={setAmount} error={error} />
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-muted">
         This amount leaves Savings today and the goal moves to "Bought". The goals after it keep their progress.
       </p>
       <div className="flex gap-3">
@@ -110,21 +110,21 @@ function GoalCard({ goal, progress, count }) {
     );
   }
 
-  const small = "rounded-lg bg-slate-800 px-3 py-2 text-sm disabled:opacity-30";
+  const small = "rounded-full bg-sand px-4 py-2.5 text-sm font-semibold disabled:opacity-30";
   return (
     <div className={`${card} space-y-2`}>
       <p className="flex justify-between gap-3">
         <span className="min-w-0 truncate font-semibold">
-          <span className="text-slate-500">{progress.position}.</span> {goal.name}
+          <span className="text-muted">{progress.position}.</span> {goal.name}
         </span>
         <span className="num shrink-0">{formatPKR(goal.amount)}</span>
       </p>
       <ProgressBar value={progress.saved} max={progress.amount} label={`${goal.name} progress`} />
-      <p className="text-sm text-slate-300">
+      <p className="text-sm text-ink">
         Saved <span className="num">{formatPKR(progress.saved)}</span> · Left{" "}
         <span className="num">{formatPKR(progress.left)}</span>
       </p>
-      <p className={`text-sm ${progress.done ? "text-emerald-300" : "text-slate-400"}`}>
+      <p className={`text-sm ${progress.done ? "text-forest" : "text-muted"}`}>
         {etaText(progress.eta, today)}
       </p>
 
@@ -133,7 +133,7 @@ function GoalCard({ goal, progress, count }) {
       )}
       {mode === "delete" && (
         <div className="space-y-2">
-          <p className="text-sm text-slate-300">Delete this goal? No money moves.</p>
+          <p className="text-sm text-ink">Delete this goal? No money moves.</p>
           <div className="flex gap-3">
             <button type="button" className={buttonQuiet} onClick={() => setMode(null)}>
               Cancel
@@ -180,15 +180,16 @@ export default function Goals() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Goals</h1>
-      <div className={`${card} text-sm`}>
-        <p>
-          Savings: <strong className={`num ${view.balances.savings < 0 ? "text-red-400" : ""}`}>{formatPKR(view.balances.savings)}</strong>
+      <h1 className="text-[26px] font-extrabold tracking-tight">Goals</h1>
+      <div className={`${heroCard} space-y-1 text-sm`}>
+        <p className="font-semibold text-ink-muted">Savings</p>
+        <p className={`num text-3xl font-extrabold tracking-tight ${view.balances.savings < 0 ? "text-terra-light" : ""}`}>
+          {formatPKR(view.balances.savings)}
         </p>
-        <p className="text-slate-400">
+        <p className="text-ink-muted">
           Average saved per day (30 days): {avg === null ? "not enough data yet" : formatPKR(avg)}
         </p>
-        <p className="mt-1 text-xs text-slate-500">Savings fill the goals from the top, one at a time.</p>
+        <p className="text-xs text-ink-muted">Savings fill the goals from the top, one at a time.</p>
       </div>
 
       {view.goals.map((progress) => (
@@ -215,12 +216,12 @@ export default function Goals() {
 
       {bought.length > 0 && (
         <section className={card}>
-          <h2 className="mb-2 text-sm text-slate-400">Bought</h2>
+          <h2 className="mb-2 text-sm text-muted">Bought</h2>
           <ul>
             {bought.map((g) => (
-              <li key={g.id} className="flex justify-between gap-3 border-t border-slate-800 py-2 text-sm first:border-t-0">
+              <li key={g.id} className="flex justify-between gap-3 border-t border-line py-2 text-sm first:border-t-0">
                 <span className="truncate">{g.name}</span>
-                <span className="shrink-0 text-slate-400">{formatDay(karachiDate(g.archivedAt))}</span>
+                <span className="shrink-0 text-muted">{formatDay(karachiDate(g.archivedAt))}</span>
               </li>
             ))}
           </ul>

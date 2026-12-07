@@ -21,12 +21,12 @@ export default function History({ onEdit }) {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">History</h1>
+      <h1 className="text-[26px] font-extrabold tracking-tight">History</h1>
       {groups.map((group) => (
         <section key={group.date} className={card}>
-          <h2 className="mb-2 text-sm text-slate-400">{formatDay(group.date)}</h2>
+          <h2 className="mb-2 text-sm text-muted">{formatDay(group.date)}</h2>
           {leftovers[group.date] > 0 && (
-            <p className="flex justify-between py-1 text-sm text-slate-400">
+            <p className="flex justify-between py-1 text-sm text-muted">
               <span>Leftover food → Savings</span>
               <span className="num">{formatPKR(leftovers[group.date])}</span>
             </p>
@@ -44,11 +44,11 @@ export default function History({ onEdit }) {
               const body = (
                 <>
                   <span className="min-w-0">
-                    <span className={red ? "text-red-400" : ""}>{title}</span>
-                    {text && <span className="block truncate text-xs text-slate-500">{text}</span>}
+                    <span className={red ? "text-danger" : ""}>{title}</span>
+                    {text && <span className="block truncate text-xs text-muted">{text}</span>}
                   </span>
                   {event.amount !== undefined && (
-                    <span className={`num ml-3 shrink-0 font-semibold ${red ? "text-red-400" : ""}`}>
+                    <span className={`num ml-3 shrink-0 font-semibold ${red ? "text-danger" : ""}`}>
                       {event.type === "income" || event.type === "deposit" ? "+" : "−"}
                       {formatPKR(event.amount)}
                     </span>
@@ -56,7 +56,7 @@ export default function History({ onEdit }) {
                 </>
               );
               return (
-                <li key={event.id} className="border-t border-slate-800 first:border-t-0">
+                <li key={event.id} className="border-t border-line first:border-t-0">
                   {editable ? (
                     <button
                       type="button"
@@ -66,7 +66,7 @@ export default function History({ onEdit }) {
                       {body}
                     </button>
                   ) : (
-                    <div className="flex items-center justify-between py-2 text-slate-400">{body}</div>
+                    <div className="flex items-center justify-between py-2 text-muted">{body}</div>
                   )}
                 </li>
               );

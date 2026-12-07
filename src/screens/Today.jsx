@@ -11,6 +11,7 @@ import SafeToSpend from "../components/SafeToSpend.jsx";
 import BackupReminder from "../components/BackupReminder.jsx";
 import EntryForm from "../components/EntryForm.jsx";
 import NextGoal from "../components/NextGoal.jsx";
+import { Icon, IconTile } from "../components/icons.jsx";
 import { button, buttonQuiet, card } from "../components/ui.js";
 
 export default function Today({ onOpenSettings, onOpenGoals }) {
@@ -43,7 +44,7 @@ export default function Today({ onOpenSettings, onOpenGoals }) {
   if (adding) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold">New entry</h1>
+        <h1 className="text-[26px] font-extrabold tracking-tight">New entry</h1>
         <EntryForm
           initial={null}
           today={today}
@@ -68,11 +69,16 @@ export default function Today({ onOpenSettings, onOpenGoals }) {
     <div className="space-y-4">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Today</h1>
-          <p className="text-sm text-slate-400">{formatDay(today)}</p>
+          <h1 className="text-[26px] font-extrabold tracking-tight">Today</h1>
+          <p className="text-sm text-muted">{formatDay(today)}</p>
         </div>
-        <button type="button" onClick={lock} className="rounded-xl bg-slate-800 px-4 py-2 text-sm">
-          Lock
+        <button
+          type="button"
+          onClick={lock}
+          aria-label="Lock app"
+          className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-cream"
+        >
+          <Icon name="lock" />
         </button>
       </header>
 
@@ -88,34 +94,41 @@ export default function Today({ onOpenSettings, onOpenGoals }) {
       {incomeResult?.split && <SplitCard amount={incomeEvent.amount} split={incomeResult.split} />}
 
       {(view.today.medShort > 0 || view.today.foodShort > 0) && (
-        <div className={`${card} text-sm text-red-300`}>
+        <div className={`${card} text-sm text-danger`}>
           {view.today.medShort > 0 && <p>Medicine share still needed today: {formatPKR(view.today.medShort)}</p>}
           {view.today.foodShort > 0 && <p>Food budget not yet covered today: {formatPKR(view.today.foodShort)}</p>}
         </div>
       )}
 
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-lg font-extrabold">Your buckets</h2>
+        <span className="text-xs font-semibold text-muted">filled in this order</span>
+      </div>
       <BalanceCards balances={balances} />
 
       <NextGoal goals={data.goals} progress={view.goals} today={today} onOpen={onOpenGoals} />
 
       <SafeToSpend value={view.safeToSpend} enoughData={view.averages.income30 !== null} />
 
-      <div className={`${card} space-y-1 text-sm`}>
-        <p className="text-slate-400">Medicine</p>
-        <p>
-          Next purchase: <strong>{formatDay(nextPurchase)}</strong>{" "}
-          {overdue ? (
-            <span className="text-red-400">(overdue)</span>
-          ) : (
-            <span className="text-slate-400">({daysToPurchase === 0 ? "today" : `in ${daysToPurchase} days`})</span>
-          )}
-        </p>
-        <p>
-          Today's share: <span className="num">{formatPKR(view.today.medTarget)}</span>
-        </p>
-        <p>
-          Still needed this cycle: <span className="num">{formatPKR(stillNeeded)}</span>
-        </p>
+      <div className={`${card} flex gap-3 text-sm`}>
+        <IconTile name="medicine" />
+        <div className="space-y-1">
+          <p className="font-semibold text-muted">Medicine</p>
+          <p>
+            Next purchase: <strong>{formatDay(nextPurchase)}</strong>{" "}
+            {overdue ? (
+              <span className="text-danger">(overdue)</span>
+            ) : (
+              <span className="text-muted">({daysToPurchase === 0 ? "today" : `in ${daysToPurchase} days`})</span>
+            )}
+          </p>
+          <p>
+            Today's share: <span className="num">{formatPKR(view.today.medTarget)}</span>
+          </p>
+          <p>
+            Still needed this cycle: <span className="num">{formatPKR(stillNeeded)}</span>
+          </p>
+        </div>
       </div>
 
       <button type="button" className={buttonQuiet} onClick={() => setAdding(true)}>
