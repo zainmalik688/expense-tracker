@@ -1,0 +1,419 @@
+<div align="center">
+
+# 💰 Expense Tracker
+
+### *Earn. Split. Save.*
+
+**A private, offline-first money app for Android that splits each day's income into<br/>Medicine, Food, Outing and Savings, and tracks savings goals in order.**
+
+![React](https://img.shields.io/badge/React-UI-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-build-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-styling-06B6D4?logo=tailwindcss&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-offline-5A0FC8?logo=pwa&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-124_tests-6E9F18?logo=vitest&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-Hobby_(free)-000000?logo=vercel&logoColor=white)
+![Currency](https://img.shields.io/badge/Currency-PKR_only-01411C)
+
+Personal project · Pakistan (Asia/Karachi) · Rs 0 to run, no credit card
+
+</div>
+
+---
+
+## 📖 Table of contents
+
+1. [What is it?](#-what-is-it)
+2. [Project status](#-project-status)
+3. [System architecture](#-system-architecture)
+4. [How one income is split](#-how-one-income-is-split)
+5. [A day in the app](#-a-day-in-the-app)
+6. [Event log and replay](#-event-log-and-replay)
+7. [Savings goals](#-savings-goals)
+8. [AI chat](#-ai-chat)
+9. [Data model](#-data-model)
+10. [Project tree](#-project-tree)
+11. [Tech stack](#-tech-stack)
+12. [Privacy and security](#-privacy-and-security)
+13. [Getting started](#-getting-started)
+14. [Roadmap](#-roadmap)
+15. [Documents](#-documents)
+
+---
+
+## 💡 What is it?
+
+You type in what you earn each day, and the app splits it into four **buckets**, always in the same order:
+
+1. 💊 **Medicine**: a daily share that saves up for the monthly medicine purchase.
+2. 🍲 **Food**: today's food money. Whatever is left at midnight moves to Savings.
+3. 🎉 **Outing Fund**: topped up only while it is below its cap (default Rs 1,000).
+4. 🏦 **Savings**: everything left over. It fills your savings goals in order.
+
+It shows one honest number, **"safe to spend today"**, keeps an editable history, and has a small **AI chat** that explains your numbers in English or Roman Urdu.
+
+> [!IMPORTANT]
+> **Your data stays on your phone, encrypted.** There are no accounts, no server database, no analytics and no trackers. The only thing that ever leaves the phone is the AI chat request, and it carries **numbers only**: never notes, withdrawal reasons or goal names.
+
+---
+
+## 📊 Project status
+
+> [!NOTE]
+> The app is **in development**. This README describes the **complete target app** from `PROPOSAL.md`, and every part is labelled with its real status. Nothing marked ⬜ has been built yet.
+
+| Legend | Meaning |
+|:---:|---|
+| ✅ | Implemented **and verified** by tests |
+| 🟡 | Partially implemented |
+| ⬜ | Planned (file may exist as a placeholder, no code) |
+
+| Area | Status | Details |
+|---|:---:|---|
+| Proposal and decisions | ✅ | `PROPOSAL.md`; all 16 open questions answered (`docs/DECISIONS.md`) |
+| Project files and folders | ✅ | Config, security headers, docs; later-phase source files are placeholders |
+| **Phase (a): money rules** | ✅ | Pure module `src/core/`: allocation, medicine cycle, midnight sweep, event replay, safe-to-spend, averages, goals, chat summary. **124 unit tests pass**; a mutation check broke 17 rules one at a time and the tests caught all 17 |
+| Phase (b): screens, encrypted storage, PIN, backup | ⬜ | |
+| Phase (c): goals screen | ⬜ | Goal maths is already done and tested in Phase (a) |
+| Phase (d): installable PWA + Vercel deploy | ⬜ | `vercel.json` security headers are written, not deployed |
+| Phase (e): AI chat + serverless function | ⬜ | The numbers-only summary builder is done and tested in Phase (a) |
+
+---
+
+## 🧱 System architecture
+
+```mermaid
+flowchart TB
+    subgraph PHONE["📱 Android phone · Chrome · installed PWA"]
+        direction TB
+        UI["🖥️ Screens (React)<br/>Today · History · Goals · Chat · Settings"]
+        STATE["🧠 App state<br/>in memory, only while unlocked"]
+        CORE["🧮 src/core (pure)<br/>replay · allocation · medicine<br/>safe-to-spend · averages · goals · summary"]
+        STORE["🔐 src/storage<br/>IndexedDB + WebCrypto<br/>everything encrypted at rest"]
+        SW["⚙️ Service worker<br/>offline app files · never caches /api"]
+        UI --> STATE --> CORE
+        STATE <--> STORE
+    end
+
+    subgraph VERCEL["▲ Vercel Hobby (free)"]
+        direction TB
+        STATIC["📦 Static app files<br/>strict CSP + security headers"]
+        FN["🔌 /api/chat<br/>POST only · ≤ 8 KB · passcode (constant time)<br/>rate limit · strict schema · logs nothing from the body"]
+    end
+
+    GROQ["⚡ Groq (free)<br/>primary"]
+    GEM["✨ Gemini (free)<br/>fallback"]
+
+    STATIC -->|"first visit, then offline"| SW
+    UI -->|"Chat only: numbers + question"| FN
+    FN --> GROQ
+    FN -.->|"if Groq fails"| GEM
+
+    classDef done fill:#16a34a,stroke:#14532d,color:#ffffff
+    classDef partial fill:#f59e0b,stroke:#92400e,color:#111111
+    classDef planned fill:#475569,stroke:#1e293b,color:#ffffff
+    class CORE done
+    class STATIC partial
+    class UI,STATE,STORE,SW,FN,GROQ,GEM planned
+```
+
+<sub>🟩 implemented · 🟧 partial · ⬛ planned</sub>
+
+---
+
+## ➗ How one income is split
+
+```mermaid
+flowchart TB
+    IN(["Income entry<br/>e.g. Rs 2,000"]) --> M{"Medicine share<br/>still needed today?"}
+    M -->|"yes"| MS["💊 Medicine gets up to today's share<br/>share = ⌈(monthly cost − balance) ÷ days left⌉<br/>fixed at the start of the day"]
+    M -->|"no"| F
+    MS --> F{"Food budget<br/>still open today?"}
+    F -->|"yes"| FS["🍲 Food gets up to the daily budget"]
+    F -->|"no"| O
+    FS --> O{"Outing fund<br/>below its cap?"}
+    O -->|"yes"| OS["🎉 Outing topped up to the cap"]
+    O -->|"no"| S
+    OS --> S["🏦 Everything left → Savings"]
+    S --> CARD["Split card<br/>red warning with the exact amount<br/>if medicine or food is short"]
+
+    classDef done fill:#16a34a,stroke:#14532d,color:#ffffff
+    classDef rule fill:#7c3aed,stroke:#4c1d95,color:#ffffff
+    class IN,MS,FS,OS,S,CARD done
+    class M,F,O rule
+```
+
+Worked example (medicine Rs 3,000 due on the 1st, 25 days away; food Rs 500; outing at Rs 600 of Rs 1,000):
+
+| Income | 💊 Medicine | 🍲 Food | 🎉 Outing | 🏦 Savings | Warning |
+|---:|---:|---:|---:|---:|---|
+| Rs 2,000 | 120 | 500 | 400 | 980 | — |
+| Rs 400 | 120 | 280 | 0 | 0 | 🔴 Food short by Rs 220 |
+| Rs 80 | 80 | 0 | 0 | 0 | 🔴 Medicine short by Rs 40, food by Rs 500 |
+
+A missed medicine amount is **not** added again tomorrow: the formula already re-spreads it over the days left (Rs 122 instead of Rs 120), so it can never be counted twice.
+
+---
+
+## 🌙 A day in the app
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as You
+    participant A as App
+    participant C as Core (pure)
+
+    Note over C: 00:00 Pakistan time
+    C->>C: leftover food → Savings
+    C->>C: fix today's medicine share
+    U->>A: enter income Rs 300
+    A->>C: replay all events
+    C-->>A: split 120 / 180 / 0 / 0 + "Food short by Rs 320"
+    U->>A: enter income Rs 1,500
+    C-->>A: split 0 / 320 / 400 / 780 (continues where it stopped)
+    U->>A: spend Rs 250 on Food (note stays on the phone)
+    A-->>U: balances + safe to spend today
+    U->>A: "Bought medicine" on the purchase day
+    C->>C: next cycle starts tomorrow
+```
+
+**Safe to spend today** = the smaller of *(food budget left today)* and *(food balance + what your 30-day average income covers after the medicine share, never more than your Savings)*. With fewer than 7 days of history, only today's food money counts. Medicine money is never counted.
+
+---
+
+## 🔁 Event log and replay
+
+The app **never stores balances**. It stores a list of events (setup, settings changes, income, spending, deposits, withdrawals, medicine bought, goal bought) and **replays** them from the start every time.
+
+```mermaid
+flowchart LR
+    EV[("🗂️ Encrypted event log<br/>on the phone")] --> SORT["Sort by date,<br/>time, sequence"]
+    SORT --> LOOP["For every day from setup to today:<br/>start day → apply its events → midnight sweep"]
+    LOOP --> OUT["Balances · today's split · shortfalls<br/>safe to spend · averages · goal progress"]
+    EDIT["✏️ Edit or delete<br/>any past entry"] --> EV
+
+    classDef done fill:#16a34a,stroke:#14532d,color:#ffffff
+    classDef planned fill:#475569,stroke:#1e293b,color:#ffffff
+    class SORT,LOOP,OUT done
+    class EV,EDIT planned
+```
+
+- Editing or deleting a past entry fixes every later number automatically.
+- Days when the app was closed are still closed one by one.
+- A settings change applies from that day forward and never rewrites the past.
+- Overspending a bucket takes the extra from Savings (flagged red). Savings may go below zero and is repaid by later income.
+
+---
+
+## 🎯 Savings goals
+
+Goals are filled **strictly in order**. Each shows a progress bar, the amount left and an ETA from your 30-day average daily savings.
+
+| Goal | Amount | Saved | Left | ETA (Rs 620/day) |
+|---|---:|---:|---:|---|
+| 1 | Rs 20,000 | Rs 5,980 | Rs 14,020 | 23 days |
+| 2 | Rs 50,000 | Rs 0 | Rs 50,000 | 104 days (goal 1 first) |
+
+With under 7 days of data the ETA says **"Not enough data yet"**; with no saving it says **"Not reachable at the current rate"**. A "Goal done, I bought it" button records the purchase and archives the goal.
+
+---
+
+## 🤖 AI chat
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as You
+    participant A as App (phone)
+    participant F as /api/chat (Vercel)
+    participant G as Groq
+    participant M as Gemini
+
+    U->>A: "Kya main aaj bahar kha sakta hoon?"
+    A->>A: build summary (numbers only, goals by position)
+    A->>F: question + summary + passcode header
+    F->>F: method · size · passcode · rate limit · schema
+    F->>G: system prompt + summary + question
+    alt Groq answers
+        G-->>F: 2–4 sentences
+    else Groq fails
+        F->>M: same request once
+        M-->>F: reply
+    end
+    F-->>A: reply (nothing logged from the body)
+    A-->>U: reply + "Numbers come from your app"
+```
+
+The AI is told to **copy numbers only from the summary**, never calculate, say *"I don't have that number"* when something is missing, reply in 2–4 sentences, never suggest using medicine money, and reply in English or Roman Urdu as you wrote. If both providers are down, the app shows a friendly fallback; your numbers are always on screen without the AI.
+
+---
+
+## 💾 Data model
+
+IndexedDB database `expense-tracker` on the phone. Every value except the vault metadata is **AES-GCM encrypted**.
+
+```mermaid
+erDiagram
+    vault ||--o{ events : "data key unlocks"
+    vault ||--o{ goals : "data key unlocks"
+    vault ||--|| prefs : "data key unlocks"
+
+    vault {
+        string key PK "main"
+        bytes salt "PBKDF2 salt"
+        int iterations "600,000"
+        bytes wrappedKey "data key, wrapped by the PIN key"
+    }
+    events {
+        string id PK "random UUID"
+        bytes iv
+        bytes data "encrypted: date, time, type, amount, bucket, note, reason, settings"
+    }
+    goals {
+        string id PK
+        bytes iv
+        bytes data "encrypted: name, amount, order, archived"
+    }
+    prefs {
+        string key PK "main"
+        bytes iv
+        bytes data "encrypted: last backup date, chat passcode, auto-lock"
+    }
+```
+
+---
+
+## 🌳 Project tree
+
+```text
+expense-tracker/
+├── 📄 PROPOSAL.md                       ✅ the full plan (rules, security, phases)
+├── 📄 README.md                         you are here
+├── 📚 docs/
+│   ├── PROGRESS-REPORT.md               ✅ progress record + difficulties faced
+│   ├── DECISIONS.md                     ✅ answers to the 16 questions
+│   └── TESTING.md                       ✅ automatic tests + phone checklists
+├── 🧮 src/core/                         ✅ Phase (a): pure money rules (no React, storage, network or clock)
+│   ├── money.js                         ✅ whole rupees, lakh formatting
+│   ├── dates.js                         ✅ Pakistan dates, purchase dates (short months)
+│   ├── medicine.js                      ✅ daily share, days left
+│   ├── allocate.js                      ✅ split one income in priority order
+│   ├── replay.js                        ✅ event log → balances, midnight sweep, spending rules
+│   ├── averages.js                      ✅ 7/30-day income and savings averages
+│   ├── safeToSpend.js                   ✅ corrected safe-to-spend formula
+│   ├── goals.js                         ✅ ordered goals, progress, ETA
+│   ├── summary.js                       ✅ numbers-only chat summary
+│   ├── validate.js                      ✅ settings, events, entry dates, PIN
+│   └── view.js                          ✅ everything the screens need, in one call
+├── 🔐 src/storage/                      ⬜ Phase (b): IndexedDB, encryption, backup
+├── 🖥️ src/screens/ · src/components/    ⬜ Phase (b)/(c): Setup, Lock, Today, History, Goals, Chat, Settings
+├── 🧠 src/state/ · src/chat/            ⬜ Phase (b)/(e)
+├── 🔌 api/chat.js · api/_lib/           ⬜ Phase (e): the one serverless function
+├── 🧪 tests/
+│   ├── core/                            ✅ 124 tests (10 files) + helpers
+│   ├── storage/ · api/                  ⬜ Phase (b)/(e)
+│   └── fixtures/                        ⬜ Phase (b)
+├── 🌐 public/                           🟡 icon.svg, robots.txt (PNG icons in Phase d)
+├── ▲ vercel.json                        🟡 security headers written, not deployed
+├── ⚙️ vite.config.js · package.json     🟡 tests only so far
+├── 🔑 .env.example                      ✅ placeholder secret names (real .env never committed)
+└── 🙈 .gitignore · .gitattributes · .editorconfig · .nvmrc   ✅
+```
+
+---
+
+## 🧰 Tech stack
+
+| Layer | Technology | Why |
+|---|---|---|
+| UI | React + Vite | Simple, fast dev server |
+| Styling | Tailwind CSS | Compiled into one local file, no CDN |
+| Offline / install | vite-plugin-pwa (Workbox) | Service worker + manifest |
+| Storage | IndexedDB (`idb`) | Works offline, holds years of entries |
+| Encryption | WebCrypto: PBKDF2 + AES-GCM | Built into the browser, no library |
+| Validation | zod | Import files and chat requests |
+| Tests | Vitest | Same config as Vite |
+| Dates and money | Built-in `Intl` | Pakistan time and lakh grouping for free |
+| Hosting | Vercel Hobby | Free static hosting + one function |
+| AI | Groq (primary), Gemini (fallback) | Free tiers, no card |
+
+---
+
+## 🔒 Privacy and security
+
+| Area | Measure | Status |
+|---|---|:---:|
+| Where data lives | On the phone only; no accounts, no server database | ⬜ (b) |
+| Encryption at rest | AES-GCM data key, wrapped with a key from the 6-digit PIN (PBKDF2, 600,000 iterations) | ⬜ (b) |
+| PIN honesty | A short PIN can be guessed offline by someone who copies the storage; forgotten PIN = data lost without a backup | ✅ documented |
+| Trackers | No analytics, ads, error-reporting services, third-party fonts or CDNs | ✅ (by design, checked in d) |
+| Headers | Strict CSP (`connect-src 'self'`), no-referrer, nosniff, frame blocking | 🟡 written, not deployed |
+| AI requests | Numbers only; never notes, reasons or goal names (tested) | 🟡 summary ✅, function ⬜ |
+| Chat function | Passcode in constant time, rate limit, 8 KB limit, strict schema, no body logging | ⬜ (e) |
+| Secrets | Only in Vercel environment variables; `.env` gitignored; nothing secret in the app bundle | ✅ |
+| Backups | Weekly reminder; optional passphrase encryption; imports validated | ⬜ (b) |
+| Money maths | Whole rupees only, no floats (tested) | ✅ |
+
+---
+
+## 🚀 Getting started
+
+### Prerequisites
+
+Node.js 24 and npm.
+
+### Tests (Phase a)
+
+```bash
+npm install
+npm test        # runs the 124 unit tests
+```
+
+### App (from Phase b)
+
+```bash
+npm run dev               # local dev server
+npm run dev -- --host     # open it on your phone over the same Wi-Fi
+```
+
+---
+
+## 🚦 Roadmap
+
+```mermaid
+flowchart LR
+    P0["✅ Proposal<br/>rules · security · decisions"]
+    PA["✅ (a) Money rules<br/>pure module · 124 tests"]
+    PB["⬜ (b) Screens<br/>IndexedDB · encryption · PIN · backup"]
+    PC["⬜ (c) Goals screen<br/>progress · ETA · celebration"]
+    PD["⬜ (d) PWA + deploy<br/>offline · headers · Vercel"]
+    PE["⬜ (e) AI chat<br/>function · Groq · Gemini"]
+    P0 --> PA --> PB --> PC --> PD --> PE
+
+    classDef done fill:#16a34a,stroke:#14532d,color:#ffffff
+    classDef planned fill:#475569,stroke:#1e293b,color:#ffffff
+    class P0,PA done
+    class PB,PC,PD,PE planned
+```
+
+Each phase ends with tests, a progress-report entry and the user's review before the next one starts.
+
+---
+
+## 📚 Documents
+
+| File | What it is |
+|---|---|
+| [`PROPOSAL.md`](PROPOSAL.md) | The full plan: rules, worked examples, security, stack, phases |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Answers to the 16 open questions |
+| [`docs/PROGRESS-REPORT.md`](docs/PROGRESS-REPORT.md) | What is done and tested, plus the difficulties faced |
+| [`docs/TESTING.md`](docs/TESTING.md) | Automatic tests and phone checklists |
+
+---
+
+<div align="center">
+
+**Expense Tracker** · Personal project · Pakistan<br/>
+<sub>Progress and test evidence: <a href="docs/PROGRESS-REPORT.md">docs/PROGRESS-REPORT.md</a></sub>
+
+</div>
