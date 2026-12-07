@@ -1,6 +1,6 @@
-// Vite + Vitest configuration.
-// Phase (d) adds vite-plugin-pwa (with injectRegister: "script", never "inline").
+// Vite + Vitest configuration, plus the installable PWA (manifest + service worker).
 import { defineConfig } from "vitest/config";
+import { VitePWA } from "vite-plugin-pwa";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import vercel from "./vercel.json" with { type: "json" };
@@ -15,7 +15,40 @@ const previewHeaders = Object.fromEntries(
 );
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: "autoUpdate", // a new version installs itself on the next visit
+      injectRegister: "script", // a separate file, never an inline script (CSP)
+      includeAssets: ["favicon.ico", "icon.svg", "apple-touch-icon-180x180.png", "robots.txt"],
+      manifest: {
+        name: "Expense Tracker",
+        short_name: "Expenses",
+        description: "Private, offline expense tracker.",
+        lang: "en",
+        start_url: "/",
+        scope: "/",
+        display: "standalone",
+        orientation: "portrait",
+        background_color: "#0b0f14",
+        theme_color: "#0b0f14",
+        icons: [
+          { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
+          { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
+          { src: "pwa-512x512.png", sizes: "512x512", type: "image/png" },
+          { src: "maskable-icon-512x512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
+      },
+      workbox: {
+        // Only the app's own files are cached. There is no runtime caching at all,
+        // so /api/* (the chat) is never cached and always goes to the network.
+        globPatterns: ["**/*.{js,css,html,svg,png,ico,txt}"],
+        navigateFallbackDenylist: [/^\/api\//],
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
   build: {
     sourcemap: false, // no source maps on the public site
   },
