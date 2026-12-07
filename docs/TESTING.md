@@ -38,7 +38,7 @@ npm test
 
 ### Phase (d)
 - [ ] "Add to Home screen" works; the app opens full screen.
-- [ ] Airplane mode: the app opens and all screens work (except Chat).
+- [ ] Airplane mode: the app opens and all screens work (except Chat). (Checked locally in headless Chrome on 2026-12-07; the phone check is still to do.)
 - [ ] `curl -I` on the site shows every header from `vercel.json`.
 - [ ] DevTools Network tab: no request to any other domain.
 - [ ] No CSP errors in the console.
