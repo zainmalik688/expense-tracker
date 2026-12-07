@@ -13,7 +13,7 @@ Labels used: **Done + tested** · **Done, not tested** · **Placeholder** (file 
 | — | Proposal (`PROPOSAL.md`) | Done; all 16 questions answered (every recommendation accepted, `docs/DECISIONS.md`) |
 | — | Project files and folders (scaffold) | Done: config files written, source files are placeholders |
 | (a) | Allocation module + unit tests | **Done + tested** (124 tests pass; mutation check 17/17 caught) |
-| (b) | Screens + IndexedDB + PIN + backup | Planned |
+| (b) | Screens + IndexedDB + PIN + backup | **Done + tested in a desktop browser** (34 storage tests; mutation check 11/11). Phone checklist **not done yet** |
 | (c) | Goals | Planned |
 | (d) | PWA + Vercel deploy | Planned |
 | (e) | Chatbot + serverless function | Planned |
@@ -96,9 +96,33 @@ Deployed: nothing yet.
 
 **Not covered yet:** screens, storage and the chat (later phases). `tests/storage` and `tests/api` are still placeholders, so Vitest only runs `tests/core` for now.
 
----
+### 2026-12-07: Phase (b), screens and encrypted storage (Done + browser-tested; phone not yet)
 
-## 3. Difficulties faced (problem, cause, fix)
+**Packages added** (`npm install`, `npm audit`: 0 vulnerabilities): react 19.3, react-dom 19.3, idb 8.0, zod 4.6; dev: vite 8.4, @vitejs/plugin-react 6.3, tailwindcss 4.3 + @tailwindcss/vite, fake-indexeddb 6.2 (tests only). vite-plugin-pwa waits for Phase (d).
+
+**Built:**
+
+| File | What it does |
+|---|---|
+| `src/storage/crypto.js` | Random AES-GCM data key, wrapped by a key from the PIN (PBKDF2-SHA-256, 600,000 iterations, random 16-byte salt). The unlocked key cannot be exported. A fresh IV for every record; each record is bound to its own id, so a record copied under another id will not open. Changing the PIN only re-wraps the key |
+| `src/storage/db.js` | IndexedDB `expense-tracker` v1 (vault, events, goals, prefs); asks Chrome for persistent storage |
+| `src/storage/store.js` | Encrypts before every write and decrypts after every read; setup and import write in one transaction (all or nothing) |
+| `src/storage/backupSchema.js`, `backup.js` | Export (optionally encrypted with a passphrase of at least 10 characters; the chat passcode is never exported). Import: 5 MB limit, `__proto__`/`constructor`/`prototype` keys dropped, strict schema, duplicate ids refused, then the whole log is replayed once to prove it adds up. Nothing is written until the user confirms |
+| `src/state/AppState.jsx` | Key and decrypted data in memory only while unlocked; every change is replayed first and refused if it would break the log; auto-lock after 1, 2 or 5 minutes in the background |
+| Screens | Setup (settings, then PIN twice, with the "forgotten PIN = data lost" warning), Lock (wait grows after 5 wrong tries; "Forgot PIN?" offers delete-and-restore), Today, History (grouped by day, red entries, "Leftover food → Savings" lines), Edit entry, Settings (money settings from today forward, auto-lock, change PIN, backup and import, delete all data). Goals and Chat show "Coming in Phase (c)/(e)" |
+| Components | Amount input, PIN pad, balance cards, split card, safe-to-spend card, backup reminder, entry form, bottom navigation |
+| `index.html`, `main.jsx`, `App.jsx`, `index.css` | Dark theme, system fonts only, no inline scripts |
+| `vite.config.js` | React and Tailwind plugins; `npm run preview` sends the same security headers as `vercel.json` (without upgrade-insecure-requests, because the preview is plain http) |
+| `src/core/dates.js` | Added `formatDay` ("Mon, 7 Dec 2026") with a test |
+
+**Automatic tests:** `tests/storage/` (crypto 10, store 6, backup 18) with made-up fixture files. `npm test`: **159/159 pass** (125 core + 34 storage) in about 30 s (PBKDF2 is slow on purpose).
+
+**Mutation check (scratch copy):** 11 broken rules, all caught after one test was added: no prototype-key filter, no replay check on import, no size limit, no duplicate-id check, passcode exported, record not bound to its id, weak iterations allowed, IV reused, plain text stored, and the key left exportable. "Withdrawal reason not required" broken in the schema alone is still refused by the core event check, so that rule is covered by two layers.
+
+**Checked in a desktop browser** (built app, `npm run preview`, made-up values, test PIN): setup → split of Rs 2,000 = 120 / 500 / 1,000 / 380 (correct); a Rs 700 food spend took 500 from Food and 200 from Savings; reload asks for the PIN, a wrong PIN is refused, the right one restores the data; editing 700 → 300 updated History and balances; a withdrawal without a reason is refused and with one shows red; raw IndexedDB held **no** amounts, notes, dates, types or PIN; **no console errors under the strict CSP**; a backup with a decimal amount is refused; a good backup shows the right preview; the phone-sized layout looks right.
+
+**Not tested yet:** everything on a real phone; auto-lock timing; the actual "Replace my data" import and the export download (both save a file, so they were left for the phone checklist); the Lock screen's waiting time after 5 wrong tries.
+ (problem, cause, fix)
 
 | # | Date | Problem | Cause | Fix |
 |---|---|---|---|---|
@@ -113,6 +137,10 @@ Deployed: nothing yet.
 | 9 | 2026-12-07 | A replay test failed on its first run | The test moved an income to a time before the setup on the same day | Fixed the test (the income now sits between the setup and the later entry) |
 | 10 | 2026-12-07 | The placeholder files could not be overwritten directly | The editor refuses to overwrite a file it has not read | Deleted the Phase (a) placeholders, then wrote the real files |
 | 11 | 2026-12-07 | A local-only working file was named in `.gitignore` and in two docs, which are committed | Ignoring a file in `.gitignore` writes its name into the repository | Removed the names. Root Markdown files are now ignored by a pattern (`/*.md`, except README and PROPOSAL), which names no file; `.git/info/exclude` is kept as a second guard |
+| 12 | 2026-12-07 | Very fast taps on the PIN pad lost digits (found in the browser check) | Each tap added its digit to an old copy of the PIN instead of the latest one | Each tap now builds on the latest value, and a separate step finishes the PIN when it has 6 digits |
+| 13 | 2026-12-07 | The mutation check missed "unlocked key left exportable" | The test only checked the key made at setup, not the key made when unlocking | The test now checks both keys |
+| 14 | 2026-12-07 | The import preview said "1 goals" | Plural not handled | Wording now handles one and many |
+| 15 | 2026-12-07 | The import "Replace" button and the export could not be finished in the test browser | Both save a real file to downloads | Left for the phone checklist; the logic behind them is covered by the automatic tests |
 
 ---
 
@@ -121,3 +149,5 @@ Deployed: nothing yet.
 - A short PIN (even 6 digits) can be guessed offline by a skilled attacker who copies the phone's browser storage, even with encryption (proposal §5.4).
 - Clearing Chrome's site data deletes everything; only backups protect against it.
 - The chat rate limit is approximate on serverless.
+- The wait after wrong PINs is kept in the browser's local storage, so clearing it resets the wait. It only slows someone tapping on the screen.
+- Auto-lock relies on the browser telling the app it went to the background; a timer cannot run while Chrome is fully suspended, so the lock is applied when the app comes back.

@@ -10,8 +10,8 @@ npm test
 
 | File | Phase | Covers |
 |---|---|---|
-| `tests/core/*.test.js` | (a) ✅ | All money rules, PROPOSAL §10 #1–#28: **124 tests, all passing** (2026-12-07) |
-| `tests/storage/*.test.js` | (b) | Encryption, wrong PIN, backup import checks |
+| `tests/core/*.test.js` | (a) ✅ | All money rules, PROPOSAL §10 #1–#28, plus date labels: **125 tests, all passing** (2026-12-07) |
+| `tests/storage/*.test.js` | (b) ✅ | Encryption round trip, wrong PIN, PIN change, key not exportable, nothing readable in IndexedDB, swapped records refused, backup import checks (good file, bad schema, decimals, `__proto__`, over 5 MB, duplicates, future dates, encrypted backups): **34 tests, all passing** (2026-12-07) |
 | `tests/api/chat.test.js` | (e) | The chat function's checks and fallback |
 
 ## Manual checks on the phone

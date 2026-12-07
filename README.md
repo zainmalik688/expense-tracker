@@ -10,7 +10,7 @@
 ![Vite](https://img.shields.io/badge/Vite-build-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-styling-06B6D4?logo=tailwindcss&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-offline-5A0FC8?logo=pwa&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-124_tests-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-159_tests-6E9F18?logo=vitest&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-Hobby_(free)-000000?logo=vercel&logoColor=white)
 ![Currency](https://img.shields.io/badge/Currency-PKR_only-01411C)
 
@@ -71,8 +71,8 @@ It shows one honest number, **"safe to spend today"**, keeps an editable history
 |---|:---:|---|
 | Proposal and decisions | ✅ | `PROPOSAL.md`; all 16 open questions answered (`docs/DECISIONS.md`) |
 | Project files and folders | ✅ | Config, security headers, docs; later-phase source files are placeholders |
-| **Phase (a): money rules** | ✅ | Pure module `src/core/`: allocation, medicine cycle, midnight sweep, event replay, safe-to-spend, averages, goals, chat summary. **124 unit tests pass**; a mutation check broke 17 rules one at a time and the tests caught all 17 |
-| Phase (b): screens, encrypted storage, PIN, backup | ⬜ | |
+| **Phase (a): money rules** | ✅ | Pure module `src/core/`: allocation, medicine cycle, midnight sweep, event replay, safe-to-spend, averages, goals, chat summary. **125 unit tests pass** (124 in Phase a, 1 date-label test added in b); a mutation check broke 17 rules one at a time and the tests caught all 17 |
+| Phase (b): screens, encrypted storage, PIN, backup | 🟡 | Built. **34 storage tests pass** (mutation check 11/11) and the main flows were checked in a desktop browser under the real security headers. The checklist on a real phone is still to do |
 | Phase (c): goals screen | ⬜ | Goal maths is already done and tested in Phase (a) |
 | Phase (d): installable PWA + Vercel deploy | ⬜ | `vercel.json` security headers are written, not deployed |
 | Phase (e): AI chat + serverless function | ⬜ | The numbers-only summary builder is done and tested in Phase (a) |
@@ -112,8 +112,8 @@ flowchart TB
     classDef partial fill:#f59e0b,stroke:#92400e,color:#111111
     classDef planned fill:#475569,stroke:#1e293b,color:#ffffff
     class CORE done
-    class STATIC partial
-    class UI,STATE,STORE,SW,FN,GROQ,GEM planned
+    class STATIC,UI,STATE,STORE partial
+    class SW,FN,GROQ,GEM planned
 ```
 
 <sub>🟩 implemented · 🟧 partial · ⬛ planned</sub>
@@ -193,9 +193,10 @@ flowchart LR
     EDIT["✏️ Edit or delete<br/>any past entry"] --> EV
 
     classDef done fill:#16a34a,stroke:#14532d,color:#ffffff
+    classDef partial fill:#f59e0b,stroke:#92400e,color:#111111
     classDef planned fill:#475569,stroke:#1e293b,color:#ffffff
     class SORT,LOOP,OUT done
-    class EV,EDIT planned
+    class EV,EDIT partial
 ```
 
 - Editing or deleting a past entry fixes every later number automatically.
@@ -305,17 +306,18 @@ expense-tracker/
 │   ├── summary.js                       ✅ numbers-only chat summary
 │   ├── validate.js                      ✅ settings, events, entry dates, PIN
 │   └── view.js                          ✅ everything the screens need, in one call
-├── 🔐 src/storage/                      ⬜ Phase (b): IndexedDB, encryption, backup
-├── 🖥️ src/screens/ · src/components/    ⬜ Phase (b)/(c): Setup, Lock, Today, History, Goals, Chat, Settings
-├── 🧠 src/state/ · src/chat/            ⬜ Phase (b)/(e)
+├── 🔐 src/storage/                      🟡 Phase (b): IndexedDB, AES-GCM encryption, backup (tested; phone check pending)
+├── 🖥️ src/screens/ · src/components/    🟡 Setup, Lock, Today, History, Edit, Settings (b); Goals (c) and Chat (e) planned
+├── 🧠 src/state/ · src/chat/            🟡 app state (b); chat client ⬜ (e)
 ├── 🔌 api/chat.js · api/_lib/           ⬜ Phase (e): the one serverless function
 ├── 🧪 tests/
-│   ├── core/                            ✅ 124 tests (10 files) + helpers
-│   ├── storage/ · api/                  ⬜ Phase (b)/(e)
-│   └── fixtures/                        ⬜ Phase (b)
+│   ├── core/                            ✅ 125 tests (10 files) + helpers
+│   ├── storage/                         ✅ 34 tests: encryption, store, backup import
+│   ├── api/                             ⬜ Phase (e)
+│   └── fixtures/                        ✅ made-up backup files
 ├── 🌐 public/                           🟡 icon.svg, robots.txt (PNG icons in Phase d)
 ├── ▲ vercel.json                        🟡 security headers written, not deployed
-├── ⚙️ vite.config.js · package.json     🟡 tests only so far
+├── ⚙️ vite.config.js · package.json     ✅ React, Tailwind, Vitest; preview uses the Vercel headers
 ├── 🔑 .env.example                      ✅ placeholder secret names (real .env never committed)
 └── 🙈 .gitignore · .gitattributes · .editorconfig · .nvmrc   ✅
 ```
@@ -343,15 +345,15 @@ expense-tracker/
 
 | Area | Measure | Status |
 |---|---|:---:|
-| Where data lives | On the phone only; no accounts, no server database | ⬜ (b) |
-| Encryption at rest | AES-GCM data key, wrapped with a key from the 6-digit PIN (PBKDF2, 600,000 iterations) | ⬜ (b) |
+| Where data lives | On the phone only; no accounts, no server database | 🟡 built, phone check pending |
+| Encryption at rest | AES-GCM data key, wrapped with a key from the 6-digit PIN (PBKDF2, 600,000 iterations) | ✅ tested |
 | PIN honesty | A short PIN can be guessed offline by someone who copies the storage; forgotten PIN = data lost without a backup | ✅ documented |
 | Trackers | No analytics, ads, error-reporting services, third-party fonts or CDNs | ✅ (by design, checked in d) |
 | Headers | Strict CSP (`connect-src 'self'`), no-referrer, nosniff, frame blocking | 🟡 written, not deployed |
 | AI requests | Numbers only; never notes, reasons or goal names (tested) | 🟡 summary ✅, function ⬜ |
 | Chat function | Passcode in constant time, rate limit, 8 KB limit, strict schema, no body logging | ⬜ (e) |
 | Secrets | Only in Vercel environment variables; `.env` gitignored; nothing secret in the app bundle | ✅ |
-| Backups | Weekly reminder; optional passphrase encryption; imports validated | ⬜ (b) |
+| Backups | Weekly reminder; optional passphrase encryption; imports validated | ✅ tested (phone check pending) |
 | Money maths | Whole rupees only, no floats (tested) | ✅ |
 
 ---
@@ -366,7 +368,7 @@ Node.js 24 and npm.
 
 ```bash
 npm install
-npm test        # runs the 124 unit tests
+npm test        # runs the 159 unit tests
 ```
 
 ### App (from Phase b)
@@ -374,6 +376,7 @@ npm test        # runs the 124 unit tests
 ```bash
 npm run dev               # local dev server
 npm run dev -- --host     # open it on your phone over the same Wi-Fi
+npm run build && npm run preview   # the built app with the same security headers as Vercel
 ```
 
 ---
@@ -383,17 +386,19 @@ npm run dev -- --host     # open it on your phone over the same Wi-Fi
 ```mermaid
 flowchart LR
     P0["✅ Proposal<br/>rules · security · decisions"]
-    PA["✅ (a) Money rules<br/>pure module · 124 tests"]
-    PB["⬜ (b) Screens<br/>IndexedDB · encryption · PIN · backup"]
+    PA["✅ (a) Money rules<br/>pure module · 125 tests"]
+    PB["🟡 (b) Screens<br/>IndexedDB · encryption · PIN · backup"]
     PC["⬜ (c) Goals screen<br/>progress · ETA · celebration"]
     PD["⬜ (d) PWA + deploy<br/>offline · headers · Vercel"]
     PE["⬜ (e) AI chat<br/>function · Groq · Gemini"]
     P0 --> PA --> PB --> PC --> PD --> PE
 
     classDef done fill:#16a34a,stroke:#14532d,color:#ffffff
+    classDef partial fill:#f59e0b,stroke:#92400e,color:#111111
     classDef planned fill:#475569,stroke:#1e293b,color:#ffffff
     class P0,PA done
-    class PB,PC,PD,PE planned
+    class PB partial
+    class PC,PD,PE planned
 ```
 
 Each phase ends with tests, a progress-report entry and the user's review before the next one starts.
