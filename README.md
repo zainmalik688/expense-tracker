@@ -74,7 +74,7 @@ It shows one honest number, **"safe to spend today"**, keeps an editable history
 | **Phase (a): money rules** | ✅ | Pure module `src/core/`: allocation, medicine cycle, midnight sweep, event replay, safe-to-spend, averages, goals, chat summary. **125 unit tests pass** (124 in Phase a, 1 date-label test added in b); a mutation check broke 17 rules one at a time and the tests caught all 17 |
 | Phase (b): screens, encrypted storage, PIN, backup | ✅ | **34 storage tests pass** (mutation check 11/11); checked in a desktop browser under the real security headers; **phone checklist passed** |
 | Phase (c): goals screen | ✅ | Built: add, edit, reorder, delete, progress bars, ETA, one-time celebration, "Goal done, I bought it". 11 new tests (mutation check 6/6), a desktop browser check and the **phone checklist passed** |
-| Phase (d): installable PWA + Vercel deploy | ⬜ | `vercel.json` security headers are written, not deployed |
+| Phase (d): installable PWA + Vercel deploy | 🟡 | Installable and works offline (tested locally in Chrome: offline reload works, `/api` never cached, no outside requests). **Not deployed yet** |
 | Phase (e): AI chat + serverless function | ⬜ | The numbers-only summary builder is done and tested in Phase (a) |
 
 ---
@@ -314,9 +314,9 @@ expense-tracker/
 │   ├── storage/                         ✅ 37 tests: encryption, store, goals, backup import
 │   ├── api/                             ⬜ Phase (e)
 │   └── fixtures/                        ✅ made-up backup files
-├── 🌐 public/                           🟡 icon.svg, robots.txt (PNG icons in Phase d)
+├── 🌐 public/                           ✅ icons (SVG, PNG, maskable, apple-touch, favicon), robots.txt
 ├── ▲ vercel.json                        🟡 security headers written, not deployed
-├── ⚙️ vite.config.js · package.json     ✅ React, Tailwind, Vitest; preview uses the Vercel headers
+├── ⚙️ vite.config.js · package.json     ✅ React, Tailwind, PWA (manifest + service worker), Vitest; preview uses the Vercel headers
 ├── 🔑 .env.example                      ✅ placeholder secret names (real .env never committed)
 └── 🙈 .gitignore · .gitattributes · .editorconfig · .nvmrc   ✅
 ```
@@ -388,7 +388,7 @@ flowchart LR
     PA["✅ (a) Money rules<br/>pure module · 125 tests"]
     PB["✅ (b) Screens<br/>IndexedDB · encryption · PIN · backup"]
     PC["✅ (c) Goals screen<br/>progress · ETA · celebration"]
-    PD["⬜ (d) PWA + deploy<br/>offline · headers · Vercel"]
+    PD["🟡 (d) PWA + deploy<br/>offline · headers · Vercel"]
     PE["⬜ (e) AI chat<br/>function · Groq · Gemini"]
     P0 --> PA --> PB --> PC --> PD --> PE
 
@@ -396,7 +396,8 @@ flowchart LR
     classDef partial fill:#f59e0b,stroke:#92400e,color:#111111
     classDef planned fill:#475569,stroke:#1e293b,color:#ffffff
     class P0,PA,PB,PC done
-    class PD,PE planned
+    class PD partial
+    class PE planned
 ```
 
 Each phase ends with tests, a progress-report entry and the user's review before the next one starts.
