@@ -74,3 +74,16 @@ export function firstPurchaseOnOrAfter(date, purchaseDay) {
 export function firstPurchaseAfter(date, purchaseDay) {
   return firstPurchaseOnOrAfter(addDays(date, 1), purchaseDay);
 }
+
+const dayLabelFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "UTC",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+// "2026-12-07" → "Mon, 7 Dec 2026" (for display only).
+export function formatDay(date) {
+  return dayLabelFormatter.format(toDayNumber(date) * DAY_MS);
+}

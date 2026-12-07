@@ -7,6 +7,7 @@ import {
   daysInMonth,
   firstPurchaseOnOrAfter,
   firstPurchaseAfter,
+  formatDay,
 } from "../../src/core/dates.js";
 
 describe("karachiDate (Pakistan midnight)", () => {
@@ -61,5 +62,12 @@ describe("purchase dates", () => {
   });
   test("purchase day 31 after the 28th of February moves to 31 March", () => {
     expect(firstPurchaseAfter("2027-02-28", 31)).toBe("2027-03-31");
+  });
+});
+
+describe("formatDay", () => {
+  test("shows the weekday, day, month and year of the Pakistan date", () => {
+    expect(formatDay("2026-12-07")).toBe("Mon, 7 Dec 2026");
+    expect(formatDay("2027-01-01")).toBe("Fri, 1 Jan 2027");
   });
 });
