@@ -375,7 +375,7 @@ npm test        # runs the 159 unit tests
 
 ```bash
 npm run dev               # local dev server
-npm run dev -- --host     # open it on your phone over the same Wi-Fi
+npm run dev -- --host     # on the phone only via USB + adb reverse (encryption needs localhost or https)
 npm run build && npm run preview   # the built app with the same security headers as Vercel
 ```
 

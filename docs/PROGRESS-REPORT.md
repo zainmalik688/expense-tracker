@@ -141,6 +141,7 @@ Deployed: nothing yet.
 | 13 | 2026-12-07 | The mutation check missed "unlocked key left exportable" | The test only checked the key made at setup, not the key made when unlocking | The test now checks both keys |
 | 14 | 2026-12-07 | The import preview said "1 goals" | Plural not handled | Wording now handles one and many |
 | 15 | 2026-12-07 | The import "Replace" button and the export could not be finished in the test browser | Both save a real file to downloads | Left for the phone checklist; the logic behind them is covered by the automatic tests |
+| 16 | 2026-12-07 | Opening the app on the phone over a plain Wi-Fi address (`http://192.168…`) would break encryption | Browsers only allow WebCrypto on a secure address (https or localhost) | The app now refuses to run on an insecure address and says why. For phone testing, the phone reaches the PC as localhost over USB (`adb reverse`); real use will be on https after Phase (d) |
 
 ---
 
