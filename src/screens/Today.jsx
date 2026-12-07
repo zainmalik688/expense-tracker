@@ -10,9 +10,10 @@ import SplitCard from "../components/SplitCard.jsx";
 import SafeToSpend from "../components/SafeToSpend.jsx";
 import BackupReminder from "../components/BackupReminder.jsx";
 import EntryForm from "../components/EntryForm.jsx";
+import NextGoal from "../components/NextGoal.jsx";
 import { button, buttonQuiet, card } from "../components/ui.js";
 
-export default function Today({ onOpenSettings }) {
+export default function Today({ onOpenSettings, onOpenGoals }) {
   const { today, view, data, addEntry, lock } = useApp();
   const [amount, setAmount] = useState("");
   const [error, setError] = useState("");
@@ -94,6 +95,8 @@ export default function Today({ onOpenSettings }) {
       )}
 
       <BalanceCards balances={balances} />
+
+      <NextGoal goals={data.goals} progress={view.goals} today={today} onOpen={onOpenGoals} />
 
       <SafeToSpend value={view.safeToSpend} enoughData={view.averages.income30 !== null} />
 

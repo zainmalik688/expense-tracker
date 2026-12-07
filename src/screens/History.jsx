@@ -9,6 +9,7 @@ const newestFirst = (a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : 
 
 export default function History({ onEdit }) {
   const { data, view } = useApp();
+  const goalNames = new Map(data.goals.map((g) => [g.id, g.name]));
   const leftovers = Object.fromEntries(view.days.map((d) => [d.date, d.leftoverFood]));
 
   const groups = [];
@@ -34,8 +35,11 @@ export default function History({ onEdit }) {
             {group.events.map((event) => {
               const editable = event.type !== "setup" && event.type !== "settings";
               const red = view.results[event.id]?.red;
+              const goalName = event.type === "goal_bought" ? goalNames.get(event.goalId) : undefined;
               const title =
-                event.type === "spend" ? `Spent · ${BUCKET_LABELS[event.bucket]}` : TYPE_LABELS[event.type];
+                event.type === "spend"
+                  ? `Spent · ${BUCKET_LABELS[event.bucket]}`
+                  : TYPE_LABELS[event.type] + (goalName ? ` · ${goalName}` : "");
               const text = event.reason ?? event.note;
               const body = (
                 <>

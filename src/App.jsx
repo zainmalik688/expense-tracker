@@ -7,6 +7,9 @@ import Today from "./screens/Today.jsx";
 import History from "./screens/History.jsx";
 import EditEntry from "./screens/EditEntry.jsx";
 import Settings from "./screens/Settings.jsx";
+import Goals from "./screens/Goals.jsx";
+import Celebration from "./components/Celebration.jsx";
+import { goalsToCelebrate } from "./core/goals.js";
 import BottomNav from "./components/BottomNav.jsx";
 import { card } from "./components/ui.js";
 
@@ -62,19 +65,22 @@ export default function App() {
   } else if (editingId) {
     screen = <EditEntry id={editingId} onDone={() => setEditingId(null)} />;
   } else if (tab === "Today") {
-    screen = <Today onOpenSettings={() => setTab("Settings")} />;
+    screen = <Today onOpenSettings={() => setTab("Settings")} onOpenGoals={() => setTab("Goals")} />;
   } else if (tab === "History") {
     screen = <History onEdit={setEditingId} />;
   } else if (tab === "Goals") {
-    screen = <Planned title="Goals" phase="c" text="Ordered savings goals with progress bars and ETAs." />;
+    screen = <Goals />;
   } else if (tab === "Chat") {
     screen = <Planned title="Chat" phase="e" text="A small assistant that explains your numbers." />;
   } else {
     screen = <Settings />;
   }
 
+  const celebrate = app.view.error ? null : goalsToCelebrate(app.data.goals, app.view.goals)[0];
+
   return (
     <>
+      {celebrate && <Celebration name={celebrate.name} onClose={() => app.markCelebrated(celebrate.id)} />}
       <main className="mx-auto max-w-md p-4 pb-28">{screen}</main>
       <BottomNav
         tab={tab}
