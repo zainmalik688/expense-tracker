@@ -1,55 +1,65 @@
 import { describe, expect, test } from "vitest";
 import { allocateIncome } from "../../src/core/allocate.js";
 
-const base = { medTarget: 120, medAllocated: 0, foodBudget: 500, foodAllocated: 0, outingCap: 1000, outingBalance: 600 };
+// Food budget 300, then Medicine 30% / Outing 20% / Savings 50% of the rest.
+const base = {
+  medTarget: 120, medAllocated: 0, foodBudget: 300, foodAllocated: 0,
+  outingCap: 1000, outingBalance: 0, medicinePct: 30, outingPct: 20,
+};
 
-describe("allocateIncome (PROPOSAL §3.12)", () => {
-  test("#1 normal day", () => {
-    expect(allocateIncome(2000, base)).toEqual({
-      medicine: 120, food: 500, outing: 400, savings: 980, medShort: 0, foodShort: 0,
+describe("allocateIncome: food first, then % of the rest", () => {
+  test("Rs 1,300: 300 food, then 30/20/50 of 1,000", () => {
+    expect(allocateIncome(1300, base)).toEqual({
+      medicine: 300, food: 300, outing: 200, savings: 500, medShort: 0, foodShort: 0,
     });
   });
 
-  test("#2 low income: medicine first, food short by 220", () => {
-    expect(allocateIncome(400, base)).toEqual({
-      medicine: 120, food: 280, outing: 0, savings: 0, medShort: 0, foodShort: 220,
+  test("income below the food budget all goes to food", () => {
+    expect(allocateIncome(200, base)).toEqual({
+      medicine: 0, food: 200, outing: 0, savings: 0, medShort: 120, foodShort: 100,
     });
   });
 
-  test("#3 very low income: medicine short by 40, food short by 500", () => {
-    expect(allocateIncome(80, base)).toEqual({
-      medicine: 80, food: 0, outing: 0, savings: 0, medShort: 40, foodShort: 500,
+  test("a second income tops food up only to the budget", () => {
+    const second = allocateIncome(600, { ...base, foodAllocated: 200 });
+    expect(second).toMatchObject({ food: 100, medicine: 150, outing: 100, savings: 250 });
+  });
+
+  test("food already full: everything is shared by %", () => {
+    expect(allocateIncome(1000, { ...base, foodAllocated: 300 })).toMatchObject({
+      food: 0, medicine: 300, outing: 200, savings: 500,
     });
   });
 
-  test("#4 a second entry continues from the first", () => {
-    const first = allocateIncome(300, base);
-    expect(first).toMatchObject({ medicine: 120, food: 180, outing: 0, savings: 0 });
-    const second = allocateIncome(1500, { ...base, medAllocated: 120, foodAllocated: 180 });
-    expect(second).toEqual({ medicine: 0, food: 320, outing: 400, savings: 780, medShort: 0, foodShort: 0 });
+  test("rupees are rounded down for medicine and outing; savings gets the rest", () => {
+    expect(allocateIncome(301, base)).toMatchObject({ food: 300, medicine: 0, outing: 0, savings: 1 });
+    expect(allocateIncome(333, base)).toMatchObject({ medicine: 9, outing: 6, savings: 18 });
   });
 
-  test("#5 outing already full: no top-up", () => {
-    expect(allocateIncome(2000, { ...base, outingBalance: 1000 })).toMatchObject({ outing: 0, savings: 1380 });
+  test("outing fund near its cap: the extra goes to savings", () => {
+    expect(allocateIncome(1300, { ...base, outingBalance: 950 })).toMatchObject({ outing: 50, savings: 650 });
   });
 
-  test("outing above the cap (cap lowered): no top-up, nothing taken back", () => {
-    expect(allocateIncome(2000, { ...base, outingBalance: 1500 })).toMatchObject({ outing: 0, savings: 1380 });
+  test("outing above the cap (cap lowered): nothing added, nothing taken back", () => {
+    expect(allocateIncome(1300, { ...base, outingBalance: 1500 })).toMatchObject({ outing: 0, savings: 700 });
   });
 
-  test("income exactly the medicine share leaves food short", () => {
-    expect(allocateIncome(120, base)).toMatchObject({ medicine: 120, food: 0, foodShort: 500 });
+  test("other percentages are respected", () => {
+    expect(allocateIncome(1300, { ...base, medicinePct: 0, outingPct: 0 })).toMatchObject({ medicine: 0, outing: 0, savings: 1000 });
+    expect(allocateIncome(1300, { ...base, medicinePct: 100, outingPct: 0 })).toMatchObject({ medicine: 1000, savings: 0 });
   });
 
-  test("everything full: all to savings", () => {
-    const full = { ...base, medAllocated: 120, foodAllocated: 500, outingBalance: 1000 };
-    expect(allocateIncome(700, full)).toEqual({ medicine: 0, food: 0, outing: 0, savings: 700, medShort: 0, foodShort: 0 });
+  test("medShort only reports how far medicine is behind its daily share", () => {
+    expect(allocateIncome(500, base)).toMatchObject({ medicine: 60, medShort: 60 });
   });
 
-  test("the parts always add up to the income", () => {
-    for (const amount of [1, 79, 120, 619, 1019, 5000]) {
-      const s = allocateIncome(amount, base);
-      expect(s.medicine + s.food + s.outing + s.savings).toBe(amount);
+  test("the parts always add up to the income and are never negative", () => {
+    for (const amount of [1, 79, 120, 299, 300, 301, 619, 1019, 5000, 123457]) {
+      for (const outingBalance of [0, 950, 2000]) {
+        const s = allocateIncome(amount, { ...base, outingBalance });
+        expect(s.medicine + s.food + s.outing + s.savings).toBe(amount);
+        expect(Math.min(s.medicine, s.food, s.outing, s.savings)).toBeGreaterThanOrEqual(0);
+      }
     }
   });
 });
