@@ -2,7 +2,7 @@
 // Unknown fields are rejected, amounts must be whole rupees in range and text is length-capped.
 import { z } from "zod";
 import { MAX_AMOUNT } from "../core/money.js";
-import { BUCKETS, LIMITS, TEXT_MAX } from "../core/validate.js";
+import { BUCKETS, LIMITS, SUB_LIMITS, TEXT_MAX } from "../core/validate.js";
 
 export const GOAL_NAME_MAX = 60;
 export const AUTO_LOCK_CHOICES = [60, 120, 300];
@@ -23,6 +23,10 @@ const settings = z.strictObject({
   medicinePct: range([0, 100]).optional(),
   outingPct: range([0, 100]).optional(),
   savingsPct: range([0, 100]).optional(),
+  // Optional: only settings saved with the new rules (2026-12-08) have these.
+  subscriptionCost: range(SUB_LIMITS.subscriptionCost).optional(),
+  subscriptionDay: range(SUB_LIMITS.subscriptionDay).optional(),
+  subscriptionPct: range([0, 100]).optional(),
 });
 
 const base = { id, seq: z.int().min(0), date, at: time, editedAt: time.optional() };
@@ -31,7 +35,7 @@ const withAmount = { ...base, amount, note };
 export const eventSchema = z.discriminatedUnion("type", [
   z.strictObject({ ...base, type: z.literal("setup"), settings }),
   z.strictObject({ ...base, type: z.literal("settings"), settings }),
-  z.strictObject({ ...withAmount, type: z.literal("income") }),
+  z.strictObject({ ...withAmount, type: z.literal("income"), toSavings: z.int().min(0).max(MAX_AMOUNT).optional() }),
   z.strictObject({ ...withAmount, type: z.literal("spend"), bucket: z.enum(BUCKETS) }),
   z.strictObject({ ...withAmount, type: z.literal("deposit") }),
   z.strictObject({ ...withAmount, type: z.literal("withdrawal"), reason: z.string().trim().min(1).max(TEXT_MAX) }),
