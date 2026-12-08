@@ -3,7 +3,7 @@
 // On any problem they throw an Error whose message is a short type ("timeout",
 // "http_429", "bad_reply"), never the provider's body, so nothing private is logged.
 
-const TIMEOUT_MS = 10_000;
+const TIMEOUT_MS = 12_000; // two tries (24 s) still fit inside the app's 25 s wait
 
 async function post(url, headers, body) {
   let res;
@@ -40,7 +40,9 @@ const PROVIDERS = {
         {
           model: env.GROQ_MODEL,
           temperature: 0.2,
-          max_tokens: 300,
+          // Reasoning models (gpt-oss) spend part of the budget thinking first, so they
+          // get a larger cap and are told to think briefly. Replies stay 2–4 sentences.
+          ...(env.GROQ_MODEL.startsWith("openai/gpt-oss") ? { reasoning_effort: "low", max_tokens: 1000 } : { max_tokens: 300 }),
           messages: [
             { role: "system", content: system },
             { role: "user", content: user },
