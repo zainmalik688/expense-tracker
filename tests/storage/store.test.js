@@ -3,7 +3,10 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openAppDb } from "../../src/storage/db.js";
 import { unlockVault } from "../../src/storage/crypto.js";
-import { createAccount, getVault, loadAll, putEvent, deleteEvent, replaceAll, savePrefs, wipeAll, writeChanges } from "../../src/storage/store.js";
+import {
+  clearSession, createAccount, getVault, loadAll, loadSession, putEvent, deleteEvent, replaceAll, saveSession, savePrefs,
+  wipeAll, writeChanges,
+} from "../../src/storage/store.js";
 import { DEFAULT_SETTINGS } from "../../src/core/validate.js";
 
 const SLOW = 60_000;
@@ -146,4 +149,46 @@ describe("goals and combined changes", () => {
     },
     SLOW,
   );
+});
+
+describe("staying unlocked after a refresh", () => {
+  it("keeps the key until the end time, then deletes it", async () => {
+    const { key } = await createAccount("123456", setup);
+    await saveSession(key, 5_000);
+    const again = await loadSession(4_999);
+    expect(again).not.toBeNull();
+    expect(again.extractable).toBe(false);
+    expect((await loadAll(again)).events).toHaveLength(1); // the saved key really opens the data
+    expect(await loadSession(5_000)).toBeNull(); // exactly at the end time it is over
+    expect(await (await openAppDb()).get("vault", "session")).toBeUndefined(); // and deleted
+  }, SLOW);
+
+  it("Lock (clearSession) and wipe delete it", async () => {
+    const { key } = await createAccount("123456", setup);
+    await saveSession(key, 5_000);
+    await clearSession();
+    expect(await loadSession(0)).toBeNull();
+    await saveSession(key, 5_000);
+    await wipeAll();
+    expect(await loadSession(0)).toBeNull();
+  }, SLOW);
+
+  it("refuses an extractable key or a broken record", async () => {
+    const db = await openAppDb();
+    const loose = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+    await saveSession(loose, 5_000);
+    expect(await loadSession(0)).toBeNull();
+    await db.put("vault", { key: "not a key", expiresAt: 5_000 }, "session");
+    expect(await loadSession(0)).toBeNull();
+    const { key } = await createAccount("123456", setup);
+    await db.put("vault", { key, expiresAt: "later" }, "session");
+    expect(await loadSession(0)).toBeNull();
+  }, SLOW);
+
+  it("the saved key's bytes cannot be read out", async () => {
+    const { key } = await createAccount("123456", setup);
+    await saveSession(key, 5_000);
+    const saved = await loadSession(0);
+    await expect(crypto.subtle.exportKey("raw", saved)).rejects.toThrow();
+  }, SLOW);
 });
