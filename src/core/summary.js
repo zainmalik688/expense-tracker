@@ -1,7 +1,7 @@
 // Builds the numbers-only summary sent with each chat message (PROPOSAL §8.3).
 // PRIVACY: only numbers and fixed words go in. Never notes, withdrawal reasons,
 // history text or goal names (goals are labelled by position, Q13).
-import { addDays, daysBetween } from "./dates.js";
+import { addDays, daysBetween, firstPurchaseOnOrAfter } from "./dates.js";
 
 // Money in and out over the days from `from` to today (fixed words, numbers only).
 function totals(days, from, today) {
@@ -11,6 +11,7 @@ function totals(days, from, today) {
     income: sum((d) => d.income),
     spent_food: sum((d) => d.spent.food),
     spent_medicine: sum((d) => d.spent.medicine),
+    spent_subscription: sum((d) => d.spent.subscription),
     spent_outing: sum((d) => d.spent.outing),
     spent_other: sum((d) => d.spent.other),
     added_to_savings: sum((d) => d.deposits),
@@ -33,14 +34,17 @@ export function buildSummary(view, today) {
       income_total: t.income,
       medicine: t.split.medicine,
       food: t.split.food,
+      subscription: t.split.subscription,
       outing: t.split.outing,
       savings: t.split.savings,
     },
     split_rule: {
       food_first: settings.foodBudget,
       medicine_pct: settings.medicinePct,
+      subscription_pct: settings.subscriptionPct ?? 0,
       outing_pct: settings.outingPct,
       savings_pct: settings.savingsPct,
+      savings_chosen_by_user: view.newRules,
     },
     totals: {
       today: totals(view.days, today, today),
@@ -55,6 +59,14 @@ export function buildSummary(view, today) {
       still_needed_this_cycle: Math.max(0, settings.medicineCost - balances.medicine),
       overdue: view.overdue,
     },
+    subscription: view.newRules
+      ? {
+          monthly_cost: settings.subscriptionCost,
+          days_to_payment: daysBetween(today, firstPurchaseOnOrAfter(today, settings.subscriptionDay)),
+          still_needed: Math.max(0, settings.subscriptionCost - balances.subscription),
+          full: view.room.subscription === 0,
+        }
+      : null,
     food: { daily_budget: settings.foodBudget, spent_today: t.foodSpent },
     safe_to_spend_today: view.safeToSpend,
     outing_cap: settings.outingCap,
