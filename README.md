@@ -10,7 +10,7 @@
 ![Vite](https://img.shields.io/badge/Vite-build-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-styling-06B6D4?logo=tailwindcss&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-offline-5A0FC8?logo=pwa&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-198_tests-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-199_tests-6E9F18?logo=vitest&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-Hobby_(free)-000000?logo=vercel&logoColor=white)
 ![Currency](https://img.shields.io/badge/Currency-PKR_only-01411C)
 
@@ -80,7 +80,7 @@ It shows one honest number, **"safe to spend today"**, keeps an editable history
 | Food first, then % split (user decision) | ✅ | Food up to the daily budget, then Medicine / Outing / Savings by % (default 30/20/50, set in Settings). Tests rewritten; mutation check 6/6 |
 | "I spent money" + a page per bucket | 🟡 | Pick Food, Medicine, Outing or Savings and the money is cut from it; each bucket page lists money in and out with edit and delete. Browser-checked; phone check pending |
 | Stay unlocked after a refresh | 🟡 | Until the auto-lock time or Lock (user decision). 4 storage tests; browser-checked; phone check pending |
-| Phase (e): AI chat + serverless function | 🟡 | `/api/chat` with Groq → Gemini fallback, **20 tests** (mutation check 4/4), Chat screen and passcode in Settings. Not live until the keys are set in Vercel; real answers not checked yet |
+| Phase (e): AI chat + serverless function | 🟡 | `/api/chat` with Groq → Gemini fallback, **21 tests** (mutation check 4/4), Chat screen and passcode in Settings. Real answers checked on the PC with made-up numbers (Groq 6/6); not live until the values are set in Vercel |
 
 ---
 
@@ -316,7 +316,7 @@ expense-tracker/
 ├── 🧪 tests/
 │   ├── core/                            ✅ 137 tests (10 files) + helpers
 │   ├── storage/                         ✅ 41 tests: encryption, store, goals, backup import, refresh session
-│   ├── api/                             ✅ 20 tests: /api/chat checks, fallback, no logging
+│   ├── api/                             ✅ 21 tests: /api/chat checks, fallback, no logging
 │   └── fixtures/                        ✅ made-up backup files
 ├── 🌐 public/                           ✅ icons (SVG, PNG, maskable, apple-touch, favicon), robots.txt
 ├── ▲ vercel.json                        🟡 security headers written, not deployed
