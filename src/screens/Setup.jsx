@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS, LIMITS } from "../core/validate.js";
 import { formatPKR } from "../core/money.js";
 import PinPad from "../components/PinPad.jsx";
 import AmountInput from "../components/AmountInput.jsx";
-import { button, input, label } from "../components/ui.js";
+import { button, card, input, label } from "../components/ui.js";
 
 // Settings may be 0 (unlike entries), so they have their own check.
 export function parseSetting(text, [min, max]) {
@@ -46,10 +46,58 @@ export function SettingsFields({ values, setValues, errors }) {
           ))}
         </select>
       </div>
-      {field("foodBudget", "Daily food budget")}
+      {field("foodBudget", "Daily food budget (taken first from every income)")}
+      <PercentFields values={values} setValues={setValues} errors={errors} />
       {field("outingCap", "Outing fund size (cap)")}
     </div>
   );
+}
+
+// Medicine and Outing are typed in; Savings gets whatever is left, so the three
+// always add up to 100.
+function PercentFields({ values, setValues, errors }) {
+  const savings = savingsPct(values);
+  const pctField = (key, text) => (
+    <div>
+      <label htmlFor={`setting-${key}`} className={label}>
+        {text}
+      </label>
+      <div className="relative">
+        <input
+          id={`setting-${key}`}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          className={`${input} num pr-10 text-2xl`}
+          value={values[key]}
+          onChange={(e) => setValues({ ...values, [key]: e.target.value })}
+          aria-invalid={Boolean(errors[key])}
+        />
+        <span className="absolute top-1/2 right-4 -translate-y-1/2 text-muted">%</span>
+      </div>
+      {errors[key] && <p className="mt-1 text-sm text-danger">{errors[key]}</p>}
+    </div>
+  );
+  return (
+    <div className={`${card} space-y-3`}>
+      <p className="font-semibold">After food, how should the rest be shared?</p>
+      <div className="grid grid-cols-2 gap-3">
+        {pctField("medicinePct", "Medicine")}
+        {pctField("outingPct", "Outing")}
+      </div>
+      <p className={savings === null ? "text-sm text-danger" : "text-sm text-muted"}>
+        {savings === null ? "Medicine and Outing together can be at most 100%." : `Savings gets the rest: ${savings}%`}
+      </p>
+    </div>
+  );
+}
+
+// Savings % from the typed Medicine and Outing %, or null if they are not valid.
+function savingsPct(values) {
+  const med = parseSetting(values.medicinePct, [0, 100]);
+  const out = parseSetting(values.outingPct, [0, 100]);
+  if (!med.ok || !out.ok || med.value + out.value > 100) return null;
+  return 100 - med.value - out.value;
 }
 
 export function toTextValues(settings) {
@@ -64,6 +112,16 @@ export function readSettings(values) {
     const result = parseSetting(values[key], LIMITS[key]);
     if (result.ok) settings[key] = result.value;
     else errors[key] = result.error;
+  }
+  for (const key of ["medicinePct", "outingPct"]) {
+    const result = parseSetting(values[key], [0, 100]);
+    if (result.ok) settings[key] = result.value;
+    else errors[key] = "Use a whole number from 0 to 100.";
+  }
+  if (!errors.medicinePct && !errors.outingPct) {
+    const savings = savingsPct(values);
+    if (savings === null) errors.outingPct = "Medicine and Outing together can be at most 100%.";
+    else settings.savingsPct = savings;
   }
   return Object.keys(errors).length > 0 ? { errors } : { settings };
 }
