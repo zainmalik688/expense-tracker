@@ -69,12 +69,12 @@ You can change every setting later. A change takes effect **from today forward**
 
 ### 2.3 The four buckets
 
-- **Medicine:** each day has a medicine share (§3.3). The "Bought medicine" button subtracts the amount you actually paid and starts the next cycle.
-- **Food:** each day gets up to the daily food budget. **At midnight, unspent food money moves to Savings**, with a history line "Leftover food → Savings".
-- **Outing Fund:** topped up only while it is **below the cap**. It never goes above the cap from income.
-- **Savings:** whatever remains. Savings count towards goals.
+- **Medicine:** gets its percentage of each income after food (user decision 2026-12-08, see §3.4). The daily share of §3.3 is still shown, as information only. The "Bought medicine" button subtracts the amount you actually paid and starts the next cycle.
+- **Food:** each day gets up to the daily food budget, first from every income. **At midnight, unspent food money moves to Savings**, with a history line "Leftover food → Savings".
+- **Outing Fund:** gets its percentage, but never goes above the cap from income; the extra goes to Savings.
+- **Savings:** its percentage plus whatever remains. Savings count towards goals.
 
-**Priority for each income entry:** medicine share → food → outing top-up → savings.
+**Rule for each income entry (user decision 2026-12-08, replaces the old order "medicine share → food → outing top-up → savings"):** food first (up to today's daily food budget), then what is left is shared by percentage between Medicine, Outing and Savings. The percentages are set in Settings (default 30 / 20 / 50) and always add up to 100.
 
 ### 2.4 Manual entries
 
@@ -154,20 +154,21 @@ Rules:
 
 ### 3.4 Allocating one income entry
 
+Changed by the user on 2026-12-08 (food first, then percentages):
+
 ```
-remaining = income amount
-m = min(remaining, max(0, medTarget − medAllocatedToday));       remaining −= m
-f = min(remaining, max(0, foodBudget − foodAllocatedToday));     remaining −= f
-o = min(remaining, max(0, outingCap − outingBalance));           remaining −= o
-s = remaining
+f    = min(income, max(0, foodBudget − foodAllocatedToday))
+rest = income − f
+m    = floor(rest × medicinePct ÷ 100)
+o    = min(floor(rest × outingPct ÷ 100), max(0, outingCap − outingBalance))
+s    = rest − m − o            (Savings' own % plus every rounded-off rupee and any outing overflow)
 ```
 
 Then:
 
-- `medShortToday  = medTarget − medAllocatedToday` (after this entry)
-- `foodShortToday = foodBudget − foodAllocatedToday` (after this entry)
-
-If either is above 0, the split card shows a **red warning with the exact amount**, for example "Medicine is Rs 40 short today".
+- `foodShortToday = foodBudget − foodAllocatedToday` (after this entry). If above 0, the split card shows a **red warning with the exact amount**.
+- `medShortToday = medTarget − medAllocatedToday` is shown only as information ("Needed per day to be ready"). Medicine is **not guaranteed** to reach the monthly cost: that is the user's accepted trade-off.
+- Settings saved before 2026-12-08 have no percentages; they are read as 30 / 20 / 50.
 
 **Multiple entries in one day** continue filling from where the last one stopped, because the "allocated today" values carry over within the day.
 
@@ -417,7 +418,7 @@ How it works (all with the browser's built-in WebCrypto):
 2. It derives a **PIN key** from the PIN with **PBKDF2-SHA-256** (600,000 iterations, random 16-byte salt).
 3. It stores the data key **wrapped** (encrypted) with the PIN key. Every event and goal is stored encrypted with the data key and a fresh random IV.
 4. On unlock, the PIN key unwraps the data key. A wrong PIN fails to unwrap (AES-GCM checks integrity).
-5. The unwrapped key lives only in memory while unlocked. Changing the PIN only re-wraps the data key; nothing else is re-encrypted.
+5. The unwrapped key is non-extractable. While unlocked it is also kept in IndexedDB with an end time, so a refresh or reopen does not ask for the PIN (user decision 2026-12-08). The end time is renewed every 15 s while the app is open and becomes "auto-lock time after the app was hidden" once it is not. Lock, auto-lock and "delete all data" remove it. Trade-off: until the end time, someone holding the phone can open the app without the PIN. Changing the PIN only re-wraps the data key; nothing else is re-encrypted.
 
 Honest trade-offs:
 
