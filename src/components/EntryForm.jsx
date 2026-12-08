@@ -10,8 +10,9 @@ import { BUCKET_LABELS, TYPE_LABELS, button, buttonQuiet, input, label } from ".
 const ADD_TYPES = ["spend", "income", "deposit", "withdrawal", "medicine_bought"];
 
 // `initial` is the event being edited, or null to add a new one.
-export default function EntryForm({ initial, today, onSubmit, onCancel }) {
-  const [type, setType] = useState(initial?.type ?? "spend");
+// `startType` picks the first entry type shown when adding.
+export default function EntryForm({ initial, today, onSubmit, onCancel, startType = "spend" }) {
+  const [type, setType] = useState(initial?.type ?? startType);
   const [bucket, setBucket] = useState(initial?.bucket ?? "food");
   const [amount, setAmount] = useState(initial ? String(initial.amount) : "");
   const [date, setDate] = useState(initial?.date ?? today);
