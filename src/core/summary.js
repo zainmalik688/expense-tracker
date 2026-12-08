@@ -3,11 +3,27 @@
 // history text or goal names (goals are labelled by position, Q13).
 import { addDays, daysBetween } from "./dates.js";
 
+// Money in and out over the days from `from` to today (fixed words, numbers only).
+function totals(days, from, today) {
+  const inRange = days.filter((day) => day.date >= from && day.date <= today);
+  const sum = (valueOf) => inRange.reduce((total, day) => total + valueOf(day), 0);
+  return {
+    income: sum((d) => d.income),
+    spent_food: sum((d) => d.spent.food),
+    spent_medicine: sum((d) => d.spent.medicine),
+    spent_outing: sum((d) => d.spent.outing),
+    spent_other: sum((d) => d.spent.other),
+    added_to_savings: sum((d) => d.deposits),
+    taken_from_savings: sum((d) => d.withdrawals),
+  };
+}
+
 export function buildSummary(view, today) {
   const { balances, settings, averages: avg } = view;
   const t = view.today;
   const lastWeekFrom = addDays(today, -6);
   const lastWeek = view.days.filter((day) => day.date >= lastWeekFrom && day.date <= today);
+  const monthFrom = addDays(today, -29);
 
   return {
     currency: "PKR",
@@ -19,6 +35,17 @@ export function buildSummary(view, today) {
       food: t.split.food,
       outing: t.split.outing,
       savings: t.split.savings,
+    },
+    split_rule: {
+      food_first: settings.foodBudget,
+      medicine_pct: settings.medicinePct,
+      outing_pct: settings.outingPct,
+      savings_pct: settings.savingsPct,
+    },
+    totals: {
+      today: totals(view.days, today, today),
+      last_7d: totals(view.days, lastWeekFrom, today),
+      last_30d: totals(view.days, monthFrom, today),
     },
     shortfalls: { medicine: t.medShort, food: t.foodShort },
     medicine: {
