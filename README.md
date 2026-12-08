@@ -4,7 +4,7 @@
 
 ### *Earn. Split. Save.*
 
-**A private, offline-first money app for Android that splits each day's income into<br/>Medicine, Food, Outing and Savings, and tracks savings goals in order.**
+**A private, offline-first money app for Android that splits each day's income into<br/>Food, Medicine, Subscription, Outing and Savings, and tracks savings goals in order.**
 
 ![React](https://img.shields.io/badge/React-UI-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-build-646CFF?logo=vite&logoColor=white)
@@ -42,12 +42,15 @@ Personal project · Pakistan (Asia/Karachi) · Rs 0 to run, no credit card
 
 ## 💡 What is it?
 
-You type in what you earn each day, and the app splits it into four **buckets**, always in the same order:
+You type in what you earn each day, and the app splits it into five **buckets**, always in the same order:
 
-1. 💊 **Medicine**: a daily share that saves up for the monthly medicine purchase.
-2. 🍲 **Food**: today's food money. Whatever is left at midnight moves to Savings.
-3. 🎉 **Outing Fund**: topped up only while it is below its cap (default Rs 1,000).
-4. 🏦 **Savings**: everything left over. It fills your savings goals in order.
+1. 🍲 **Food**: first, up to the daily food budget (default Rs 300). Leftover food stays in Food.
+2. 💊 **Medicine**: a share of the rest (default 25%) for the monthly medicine purchase, never above its monthly cost.
+3. 📅 **Subscription**: a share (default 25%) for the monthly subscription, never above its cost. You pay it with "I spent money" on the day you pay.
+4. 🎉 **Outing Fund**: a share (default 15%), never above its cap (default Rs 1,000).
+5. 🏦 **Savings**: the app **recommends** a share (default 35%) and you type how much you really save; the unsaved part goes to Outing. Money a full bucket cannot take goes to Savings. Savings fills your goals in order.
+
+Spending more than a bucket holds makes that bucket negative (red); Savings is never used to cover it.
 
 It shows one honest number, **"safe to spend today"**, keeps an editable history, and has a small **AI chat** that explains your numbers in English or Roman Urdu.
 
@@ -81,7 +84,8 @@ It shows one honest number, **"safe to spend today"**, keeps an editable history
 | "I spent money" + a page per bucket | 🟡 | Pick Food, Medicine, Outing or Savings and the money is cut from it; each bucket page lists money in and out with edit and delete. Browser-checked; phone check pending |
 | Stay unlocked after a refresh | 🟡 | Until the auto-lock time or Lock (user decision). 4 storage tests; browser-checked; phone check pending |
 | New money rules: Subscription bucket, Savings chosen by you (user decision) | 🟡 | Food first, then Medicine 25 / Subscription 25 / Outing 15 / Savings 35 (editable). You type how much of the recommended Savings to save; the rest goes to Outing. Full buckets send their extra to Savings; leftover food stays; overspending makes that bucket negative. Past entries keep their old split. 18 new tests (mutation check 7/7); browser-checked; phone check pending |
-| Phase (e): AI chat + serverless function | 🟡 | `/api/chat` with Groq → Gemini fallback, **21 tests** (mutation check 4/4), Chat screen and passcode in Settings. Real answers checked on the PC with made-up numbers (Groq 6/6); not live until the values are set in Vercel |
+| Phase (e): AI chat + serverless function | 🟡 | `/api/chat` with Groq → Gemini fallback, **21 tests** (mutation check 4/4), Chat screen and passcode in Settings. **Live on Vercel** (a request without the passcode is refused with 401, checked 2026-12-08). Real answers checked on the PC with made-up numbers (Groq 6/6); phone check pending |
+| Public GitHub repository | 🟡 | Checked first: no keys or `.env` anywhere in the history, and every commit email replaced with GitHub's private address. Switching to public and turning on secret scanning are the owner's steps |
 
 ---
 
@@ -197,7 +201,7 @@ The app **never stores balances**. It stores a list of events (setup, settings c
 ```mermaid
 flowchart LR
     EV[("🗂️ Encrypted event log<br/>on the phone")] --> SORT["Sort by date,<br/>time, sequence"]
-    SORT --> LOOP["For every day from setup to today:<br/>start day → apply its events → midnight sweep"]
+    SORT --> LOOP["For every day from setup to today:<br/>start day → apply its events → midnight sweep (old rules only)"]
     LOOP --> OUT["Balances · today's split · shortfalls<br/>safe to spend · averages · goal progress"]
     EDIT["✏️ Edit or delete<br/>any past entry"] --> EV
 
@@ -307,7 +311,7 @@ expense-tracker/
 │   ├── dates.js                         ✅ Pakistan dates, purchase dates (short months)
 │   ├── medicine.js                      ✅ daily share, days left
 │   ├── allocate.js                      ✅ food first, then % of the rest
-│   ├── replay.js                        ✅ event log → balances, midnight sweep, spending rules
+│   ├── replay.js                        ✅ event log → balances, old or new rules, spending rules
 │   ├── averages.js                      ✅ 7/30-day income and savings averages
 │   ├── safeToSpend.js                   ✅ corrected safe-to-spend formula
 │   ├── goals.js                         ✅ ordered goals, progress, ETA
@@ -317,14 +321,14 @@ expense-tracker/
 ├── 🔐 src/storage/                      ✅ Phase (b): IndexedDB, AES-GCM encryption, backup
 ├── 🖥️ src/screens/ · src/components/    🟡 Setup, Lock, Today, History, Edit, Settings (b), Goals (c) ✅; "I spent money", bucket pages, Chat 🟡 (browser-checked)
 ├── 🧠 src/state/ · src/chat/            🟡 app state (b), stays unlocked after refresh; chat client (e)
-├── 🔌 api/chat.js · api/_lib/           🟡 Phase (e): the one serverless function (tested; keys not set yet)
+├── 🔌 api/chat.js · api/_lib/           🟡 Phase (e): the one serverless function (tested; live on Vercel)
 ├── 🧪 tests/
 │   ├── core/                            ✅ 162 tests (11 files) + helpers
 │   ├── storage/                         ✅ 41 tests: encryption, store, goals, backup import, refresh session
 │   ├── api/                             ✅ 21 tests: /api/chat checks, fallback, no logging
 │   └── fixtures/                        ✅ made-up backup files
 ├── 🌐 public/                           ✅ icons (SVG, PNG, maskable, apple-touch, favicon), robots.txt
-├── ▲ vercel.json                        🟡 security headers written, not deployed
+├── ▲ vercel.json                        ✅ security headers (checked on the live site)
 ├── ⚙️ vite.config.js · package.json     ✅ React, Tailwind, PWA (manifest + service worker), Vitest; preview uses the Vercel headers
 ├── 🔑 .env.example                      ✅ placeholder secret names (real .env never committed)
 └── 🙈 .gitignore · .gitattributes · .editorconfig · .nvmrc   ✅
@@ -357,12 +361,14 @@ expense-tracker/
 | Encryption at rest | AES-GCM data key, wrapped with a key from the 6-digit PIN (PBKDF2, 600,000 iterations) | ✅ tested |
 | PIN honesty | A short PIN can be guessed offline by someone who copies the storage; forgotten PIN = data lost without a backup | ✅ documented |
 | Trackers | No analytics, ads, error-reporting services, third-party fonts or CDNs | ✅ (by design, checked in d) |
-| Headers | Strict CSP (`connect-src 'self'`), no-referrer, nosniff, frame blocking | 🟡 written, not deployed |
-| AI requests | Numbers only; never notes, reasons or goal names (tested) | 🟡 summary ✅, function ⬜ |
-| Chat function | Passcode in constant time, rate limit, 8 KB limit, strict schema, no body logging | ⬜ (e) |
+| Headers | Strict CSP (`connect-src 'self'`), no-referrer, nosniff, frame blocking | ✅ checked on the live site |
+| AI requests | Numbers only; never notes, reasons or goal names (tested) | ✅ tested |
+| Chat function | Passcode in constant time, rate limit, 8 KB limit, strict schema, no body logging | ✅ tested; live |
 | Secrets | Only in Vercel environment variables; `.env` gitignored; nothing secret in the app bundle | ✅ |
 | Backups | Weekly reminder; optional passphrase encryption; imports validated | ✅ tested |
 | Money maths | Whole rupees only, no floats (tested) | ✅ |
+| Source code | Holds no keys and no personal data; commit emails use GitHub's private address; Dependabot alerts on. Its 4 moderate advisories are in build tools only (`npm audit --omit=dev`: 0) | ✅ |
+| Licence | No licence file: the code can be read, but all rights stay with the owner | ✅ by choice |
 
 ---
 
@@ -376,7 +382,7 @@ Node.js 24 and npm.
 
 ```bash
 npm install
-npm test        # runs the 170 unit tests
+npm test        # runs the 224 tests
 ```
 
 ### App (from Phase b)
@@ -397,16 +403,15 @@ flowchart LR
     PA["✅ (a) Money rules<br/>pure module · 125 tests"]
     PB["✅ (b) Screens<br/>IndexedDB · encryption · PIN · backup"]
     PC["✅ (c) Goals screen<br/>progress · ETA · celebration"]
-    PD["🟡 (d) PWA + deploy<br/>offline · headers · Vercel"]
-    PE["⬜ (e) AI chat<br/>function · Groq · Gemini"]
+    PD["✅ (d) PWA + deploy<br/>offline · headers · Vercel"]
+    PE["🟡 (e) AI chat<br/>live · phone check pending"]
     P0 --> PA --> PB --> PC --> PD --> PE
 
     classDef done fill:#16a34a,stroke:#14532d,color:#ffffff
     classDef partial fill:#f59e0b,stroke:#92400e,color:#111111
     classDef planned fill:#475569,stroke:#1e293b,color:#ffffff
-    class P0,PA,PB,PC done
-    class PD partial
-    class PE planned
+    class P0,PA,PB,PC,PD done
+    class PE partial
 ```
 
 Each phase ends with tests, a progress-report entry and the user's review before the next one starts.
