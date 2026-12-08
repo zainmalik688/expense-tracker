@@ -1,5 +1,6 @@
-// The four bucket balances in large numbers. Food is filled first; the rest of each
-// income is shared by %. Tap a bucket to open its own page. Negative amounts are red.
+// The bucket balances in large numbers. Food is filled first; the rest of each income
+// is shared by %. Tap a bucket to open its own page. Negative amounts are red; a bucket
+// that reached its goal says so (new rules).
 import { formatPKR } from "../core/money.js";
 import { Icon, IconTile } from "./icons.jsx";
 import { card } from "./ui.js";
@@ -7,14 +8,17 @@ import { card } from "./ui.js";
 const BUCKETS = [
   ["food", "Food"],
   ["medicine", "Medicine"],
+  ["subscription", "Subscription"],
   ["outing", "Outing Fund"],
   ["savings", "Savings"],
 ];
 
-export default function BalanceCards({ balances, onOpen }) {
+// room: how much each capped bucket can still take (null with the old rules).
+export default function BalanceCards({ balances, room, onOpen }) {
+  const shown = BUCKETS.filter(([key]) => key !== "subscription" || room || balances.subscription !== 0);
   return (
     <div className="grid grid-cols-2 gap-3">
-      {BUCKETS.map(([key, name]) => (
+      {shown.map(([key, name]) => (
         <button key={key} type="button" onClick={() => onOpen(key)} className={`${card} space-y-3 text-left`}>
           <div className="flex items-start justify-between">
             <IconTile name={key} />
@@ -25,6 +29,7 @@ export default function BalanceCards({ balances, onOpen }) {
             <p className={`num text-xl font-extrabold ${balances[key] < 0 ? "text-danger" : ""}`}>
               {formatPKR(balances[key])}
             </p>
+            {room?.[key] === 0 && <p className="text-xs font-semibold text-forest">Full: goal completed</p>}
           </div>
         </button>
       ))}
