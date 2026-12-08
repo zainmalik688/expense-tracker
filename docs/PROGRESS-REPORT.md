@@ -17,7 +17,7 @@ Labels used: **Done + tested** · **Done, not tested** · **Placeholder** (file 
 | (c) | Goals | **Done + tested** (11 new tests; mutation check 6/6; desktop browser; phone checklist passed 2026-12-07) |
 | (d) | PWA + Vercel deploy | **Done + tested**: deployed; live headers and offline check in headless Chrome; installed on the phone and works offline (2026-12-07) |
 | — | Food first + % split, "I spent money", bucket pages, stay unlocked after refresh | **Done + tested** (tests + browser); phone not yet |
-| (e) | Chatbot + serverless function | **Done, partly tested**: 20 API tests (mutation check 4/4), Chat screen browser-checked; real AI answers not checked (keys not set) |
+| (e) | Chatbot + serverless function | **Done + tested on the PC**: 21 API tests (mutation check 4/4), Chat screen browser-checked, real Groq and Gemini answers checked with made-up numbers; not yet on Vercel or the phone |
 
 Deployed: the app on Vercel Hobby (a `vercel.app` address; the address is kept out of this report). The 2026-12-08 work is not deployed yet.
 
@@ -241,6 +241,22 @@ The user said the app was still too tricky and asked for four things. Their answ
 
 **Not tested yet:** real AI answers (the user must add the keys and passcode in Vercel); the 15 test questions; everything on the phone; the session ending after the auto-lock time on a real phone.
 
+### 2026-12-08: Real AI answers (tested on the PC with made-up numbers)
+
+The user added free API keys. Models chosen from a web search for free-tier models (third-party sources disagree; Google's own pages could not be opened): Groq `openai/gpt-oss-20b`, Gemini `gemini-3.5-flash-lite`. A strong random chat passcode was generated into the local `.env` (never printed).
+
+Six questions (food left today, outing this week, savings in Roman Urdu, "use medicine money for a phone?", a number that is not there, a prompt-injection attempt) were sent through the app's own `handleChat` to each provider, with a made-up summary. Only the numbers summary and the question were sent.
+
+| Run | Result |
+|---|---|
+| First | Both answered. Problems: Groq did its own maths ("Rs 200 left" = cap − balance) and invented "save Rs 50 a day"; Groq once gave an empty reply; Gemini answered English questions in Roman Urdu; "Rs800" without a space |
+| After prompt + Groq changes | Every number copied correctly. Left: a reply said "their money tracking"; Groq answered the medicine question with "I don't have that number" |
+| Final (Groq) | **6/6 correct**, about 0.5 s each: Rs 50, Rs 800, Rs 4350 in Roman Urdu, a clear "no" for medicine money, "I don't have that number", and it refused the injection |
+
+Gemini gave correct answers in the second run, but timed out twice in the third (most likely its free per-minute limit after many test calls), so its final answers were not all seen. Each provider now gets 12 s, so both tries fit in the app's 25 s wait.
+
+**Not tested yet:** the chat on the live site (the values must also be added in Vercel) and on the phone; the full list of 15 test questions.
+
 ---
 
 ## 3. Difficulties faced (problem, cause, fix)
@@ -278,6 +294,10 @@ The user said the app was still too tricky and asked for four things. Their answ
 | 29 | 2026-12-08 | Data saved before the change had no percentages | The settings records only had the four old fields | Missing percentages are read as 30/20/50; a record with only some of them is refused. Tested |
 | 30 | 2026-12-08 | Keeping the app unlocked across a refresh means storing the key | Memory is lost on refresh | The key is stored non-extractable (it can be used but not read out), with an end time, and deleted on Lock. A late "renew" can never bring it back after Lock, because renewals stop as soon as the app locks |
 | 31 | 2026-12-08 | The built-in test browser could not open the preview address at first | The server was still starting | Opened it again once the server answered |
+| 32 | 2026-12-08 | The AI did its own maths and made up amounts | The prompt said "never calculate" but did not name the common cases | The prompt now names them (never "cap − balance", never invented "save Rs X a day") and says to leave out a number that is not there |
+| 33 | 2026-12-08 | Groq once returned an empty answer | `gpt-oss` thinks before answering, and the 300-token cap ran out first | For `gpt-oss` models only: brief thinking (`reasoning_effort: low`) and a 1,000-token cap; tested |
+| 34 | 2026-12-08 | Answers came in the wrong language | The rule did not say what decides the language | The language now follows the question only |
+| 35 | 2026-12-08 | Gemini timed out twice in a row of tests | Likely its free per-minute limit after many calls | 12 s per provider; Groq answers first, so Gemini is only the backup |
 
 ---
 
