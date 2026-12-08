@@ -56,8 +56,18 @@ npm test
 - [ ] Tapping each bucket opens its page; tapping an entry there opens Edit, where Delete works.
 - [ ] Refreshing or reopening the app within the auto-lock time does not ask for the PIN; after Lock, or after the auto-lock time in the background, it does.
 
+### New money rules (2026-12-08)
+- [ ] With old data, Today shows "New money rules are ready"; saving Settings → Money settings switches them on and the notice goes away. Earlier incomes keep their split.
+- [ ] Settings shows Subscription cost, Subscription payment day, and Medicine / Subscription / Outing % with "Recommended for Savings: the rest".
+- [ ] Typing an income shows "Recommended for Savings: Rs X" and asks how much to save; Add income refuses an empty box; "Save all" and "Save nothing" fill it.
+- [ ] Rs 1,300 saving 200 gives Food 300, Medicine 250, Subscription 250, Outing 300, Savings 200.
+- [ ] When a bucket is full its card says "Full: goal completed" and the preview says the extra went to Savings.
+- [ ] "I spent money" → Subscription with a chosen date; spending more than a bucket holds makes it negative (red) and leaves Savings alone.
+- [ ] The next morning, yesterday's unspent food is still in Food.
+
 ### Phase (e)
-- [ ] The chat passcode is saved in Settings; Chat shows the sample questions.- [ ] Wrong passcode → error message, no AI call.
+- [ ] The chat passcode is saved in Settings; Chat shows the sample questions.
+- [ ] Wrong passcode → error message, no AI call.
 - [ ] The 15 test questions (English + Roman Urdu): numbers copied exactly, "I don't have that number" when missing, never advises using medicine money, ignores a prompt-injection attempt.
 - [ ] The request in DevTools contains only `question` and the numbers summary.
 - [ ] Vercel function logs contain no question, summary or reply text.

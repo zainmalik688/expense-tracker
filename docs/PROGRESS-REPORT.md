@@ -17,6 +17,7 @@ Labels used: **Done + tested** · **Done, not tested** · **Placeholder** (file 
 | (c) | Goals | **Done + tested** (11 new tests; mutation check 6/6; desktop browser; phone checklist passed 2026-12-07) |
 | (d) | PWA + Vercel deploy | **Done + tested**: deployed; live headers and offline check in headless Chrome; installed on the phone and works offline (2026-12-07) |
 | — | Food first + % split, "I spent money", bucket pages, stay unlocked after refresh | **Done + tested** (tests + browser); phone not yet |
+| — | New money rules: Subscription bucket, Savings chosen by the user, full buckets overflow to Savings | **Done + tested** (18 new tests, mutation check 7/7; browser-checked); phone not yet |
 | (e) | Chatbot + serverless function | **Done + tested on the PC**: 21 API tests (mutation check 4/4), Chat screen browser-checked, real Groq and Gemini answers checked with made-up numbers; not yet on Vercel or the phone |
 
 Deployed: the app on Vercel Hobby (a `vercel.app` address; the address is kept out of this report). The 2026-12-08 work is not deployed yet.
@@ -257,6 +258,22 @@ Gemini gave correct answers in the second run, but timed out twice in the third 
 
 **Not tested yet:** the chat on the live site (the values must also be added in Vercel) and on the phone; the full list of 15 test questions.
 
+### 2026-12-08: New money rules (Done + tested; phone not yet)
+
+User decisions (asked on 2026-12-08): Savings must not fill by itself; a Subscription bucket (Rs 3,000 a month, its own payment day, paid through "I spent money" with a chosen date); defaults after food Medicine 25 / Subscription 25 / Outing 15 / Savings 35; leftover food stays in Food; overspending makes the bucket negative and never uses Savings; a bucket that reaches its goal shows "Full: goal completed" and its extra goes to Savings.
+
+**What changed:**
+- `src/core/allocate.js`: new `allocateIncomeNew` (food first, then the four shares; Medicine, Subscription and Outing never above their goal; Savings' share is a recommendation, the chosen part is saved and the rest goes to Outing; whatever a full bucket cannot take goes to Savings). The old function is kept for old days.
+- `src/core/replay.js`: picks the rule from the settings in force at that moment, so entries made before the switch keep their old split. New rules: no midnight sweep, overspending makes the bucket negative.
+- `src/core/validate.js`: subscription settings, four percentages that add up to 100, `toSavings` on income, `subscription` spend bucket. Backup schema, chat summary and the server's strict schema and prompt updated to match (the summary is still numbers only).
+- Screens: Today (Savings question with "Save all" / "Save nothing", subscription card, "new rules are ready" notice for old data), "I spent money" (Subscription choice, date box), bucket cards and pages ("Full: goal completed"), Settings (subscription cost and day, three typed percentages), Edit (Savings amount on an income).
+
+**Tests:** 224 pass (18 new in `tests/core/newRules.test.js`, plus new settings, event and summary checks). Old-rule tests now use old-rule settings on purpose, so they keep checking the old days. Mutation check: 7 deliberate mistakes in the new code (no Medicine limit, saving by default, Outing above its cap, saving above the recommendation, the midnight sweep back, Savings covering overspending, Subscription never full) were all caught.
+
+**Browser check at phone size** (made-up data, test PIN): new Setup shows the subscription fields and 25/25/15 with "Recommended for Savings: the rest, 35%"; Rs 1,300 asked for the Savings amount (empty refused), saving 200 gave Food 300, Medicine 250, Subscription 250, Outing 300, Savings 200; Rs 10,000 saving nothing filled Outing to its cap and sent Rs 4,300 to Savings with the "bucket is full" note and "Full: goal completed" on the card; a Rs 3,000 Subscription spend warned first and left Subscription at −Rs 250 with Savings untouched.
+
+**Not tested yet:** switching old data to the new rules in the browser (covered by a unit test only); everything on the phone.
+
 ### 2026-12-08: Food-first rule made permanent (docs only)
 
 The user asked to make this a permanent rule: every income first gives Rs 300 to Food, and only the rest is split by percentage between Medicine, Outing and Savings; the food amount stays editable. The app already worked this way (`src/core/allocate.js`, default food budget Rs 300 in `src/core/validate.js`), so no code changed. `PROPOSAL.md` now calls it the permanent rule, its default food budget says Rs 300 (was still Rs 500), and its worked examples (§3.12) and edge cases E2/E3 were rewritten for the new order.
@@ -305,6 +322,9 @@ The user asked to make this a permanent rule: every income first gives Rs 300 to
 | 34 | 2026-12-08 | Answers came in the wrong language | The rule did not say what decides the language | The language now follows the question only |
 | 35 | 2026-12-08 | Gemini timed out twice in a row of tests | Likely its free per-minute limit after many calls | 12 s per provider; Groq answers first, so Gemini is only the backup |
 | 36 | 2026-12-08 | The proposal still said the default food budget was Rs 500 and its worked examples used the old order | The rule change updated the code and §3.4 but not the older sections | Updated the default, the worked examples and edge cases E2/E3 to the food-first rule |
+| 37 | 2026-12-08 | On the phone the chat only said "The assistant is resting" | The live server answered 503 `not_configured`: the chat passcode is not set in Vercel yet (checked with a request that sent no data). The app showed the same text for every error | The chat now says plainly when the server is not set up (`setup` message). The Vercel settings are still for the user to add |
+| 38 | 2026-12-08 | Changing the default settings would have broken the old-rule tests | The test helper built events from the app's defaults, which now use the new rules | The helper uses a fixed old-rule settings object, and the new rules have their own test file |
+| 39 | 2026-12-08 | The browser check first showed a blank page | An old preview server was still running with the old build, and old test tabs kept the test database open, so clearing it hung | Stopped the old server, closed the old tabs, started again |
 
 ---
 
