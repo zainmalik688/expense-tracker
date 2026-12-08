@@ -62,19 +62,32 @@ On first launch you set:
 | Medicine purchase day | 1st | 1 – 31 (see edge case E7 for short months) |
 | Daily food budget | Rs 300 (changed from Rs 500 on 2026-12-08) | 0 – 1,00,000 |
 | Outing fund size (cap) | Rs 1,000 | 0 – 10,00,000, editable later |
+| Monthly subscription cost (added 2026-12-08) | Rs 3,000 | 0 – 10,00,000 |
+| Subscription payment day (added 2026-12-08) | 1st | 1 – 31 |
+| Shares after food: Medicine / Subscription / Outing / Savings (2026-12-08) | 25 / 25 / 15 / 35 % | whole numbers that add up to 100 |
 | PIN | (none) | 4 digits (6 digits recommended, see §5.4 and Q2) |
 | AI chat passcode | (none) | optional; only needed for the chat (§5.7) |
 
 You can change every setting later. A change takes effect **from today forward** and never rewrites the past (§3.7).
 
-### 2.3 The four buckets
+### 2.3 The buckets
+
+**New rules (user decision 2026-12-08; they apply from the moment the user saves Settings, earlier entries keep the old split below):**
+
+- **Food:** gets up to the daily food budget first, from every income. **Leftover food money stays in Food** overnight.
+- **Medicine, Subscription, Outing:** each gets its percentage of what is left after food, filled automatically, but never above its goal (monthly medicine cost, monthly subscription cost, outing cap). A bucket at its goal shows **"Full: goal completed"**, and its share goes to Savings instead.
+- **Subscription:** a monthly payment (default Rs 3,000) with its own payment day. When it is paid, the user records it in "I spent money" → Subscription and picks the date.
+- **Savings:** never filled by itself from its own share. Each income shows **"Recommended for Savings: Rs X"** (Savings' share); the user types how much to save, and the part not saved goes to Outing. Savings also receives whatever a full bucket cannot take.
+- **Overspending** a bucket makes that bucket negative (red). Savings is never used to cover it.
+
+**Old rules (entries before the switch):**
 
 - **Medicine:** gets its percentage of each income after food (user decision 2026-12-08, see §3.4). The daily share of §3.3 is still shown, as information only. The "Bought medicine" button subtracts the amount you actually paid and starts the next cycle.
 - **Food:** each day gets up to the daily food budget, first from every income. **At midnight, unspent food money moves to Savings**, with a history line "Leftover food → Savings".
 - **Outing Fund:** gets its percentage, but never goes above the cap from income; the extra goes to Savings.
 - **Savings:** its percentage plus whatever remains. Savings count towards goals.
 
-**PERMANENT rule for each income entry (user decision 2026-12-08, replaces the old order "medicine share → food → outing top-up → savings"; never change this order):** food first (up to today's daily food budget), then what is left is shared by percentage between Medicine, Outing and Savings. The percentages are set in Settings (default 30 / 20 / 50) and always add up to 100. The food amount (default Rs 300) is never fixed in code: you can change it any time in Settings → "Daily food budget".
+**PERMANENT rule for each income entry (still true with the new rules: food always comes first) (user decision 2026-12-08, replaces the old order "medicine share → food → outing top-up → savings"; never change this order):** food first (up to today's daily food budget), then what is left is shared by percentage between Medicine, Outing and Savings. The percentages are set in Settings (default 30 / 20 / 50) and always add up to 100. The food amount (default Rs 300) is never fixed in code: you can change it any time in Settings → "Daily food budget".
 
 ### 2.4 Manual entries
 
@@ -154,7 +167,25 @@ Rules:
 
 ### 3.4 Allocating one income entry
 
-Changed by the user on 2026-12-08 (food first, then percentages):
+**New rules (user decision 2026-12-08, `allocateIncomeNew`):**
+
+```
+f        = min(income, max(0, foodBudget − foodAllocatedToday))
+rest     = income − f
+mShare   = floor(rest × medicinePct ÷ 100);       m = min(mShare, room(Medicine))
+subShare = floor(rest × subscriptionPct ÷ 100);   sub = min(subShare, room(Subscription))
+oShare   = floor(rest × outingPct ÷ 100);         o = min(oShare, room(Outing))
+rec      = rest − mShare − subShare − oShare      ("Recommended for Savings", incl. rounded-off rupees)
+saved    = min(chosen by the user, rec)           (nothing typed = 0)
+toOuting = min(rec − saved, room(Outing) − o)
+Savings  = (mShare − m) + (subShare − sub) + (oShare − o) + saved + (rec − saved − toOuting)
+Outing   = o + toOuting
+room(X)  = max(0, goal of X − balance of X)       goals: medicine cost, subscription cost, outing cap
+```
+
+Worked example: income Rs 1,300, nothing full, the user saves Rs 200 → Food 300, Medicine 250, Subscription 250, Outing 150 + 150 = 300, Savings 200.
+
+**Old rules** (used for every entry made before the user saved the new settings), changed by the user on 2026-12-08 (food first, then percentages):
 
 ```
 f    = min(income, max(0, foodBudget − foodAllocatedToday))
@@ -266,6 +297,8 @@ ETA_i      = ceil((before_i + a_i − S) / avgDailySavings) days   (only when th
 - **Gap in the spec:** when you actually buy the thing (for example the laptop), the money leaves Savings. **Recommendation:** add a "Goal done, I bought it" button that records a withdrawal of the goal amount and archives the goal, so later goals do not appear to lose progress. → **Question Q10.**
 
 ### 3.12 Worked examples
+
+(These examples use the old rules (food first, then 30 / 20 / 50 with Savings filled automatically). The new rules are shown in §3.4 and in `tests/core/newRules.test.js`.)
 
 Updated 2026-12-08 for the permanent rule (food first, then Medicine 30 / Outing 20 / Savings 50). Settings: medicine Rs 3,000, purchase day 1st, food Rs 300, outing cap Rs 1,000. Today is **7 Dec 2026**. The next purchase date is **1 Jan 2027**, so `daysLeft = 25` (medicine needed per day: ceil(3,000/25) = 120, shown as information only).
 
