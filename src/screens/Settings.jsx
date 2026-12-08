@@ -96,6 +96,9 @@ function Security() {
         <label htmlFor="auto-lock" className={label}>
           Lock after this long in the background
         </label>
+        <p className="mb-2 text-xs text-muted">
+          Refreshing or reopening the app within this time does not ask for the PIN. Tap "Lock now" to lock at once.
+        </p>
         <select
           id="auto-lock"
           className={input}
@@ -125,6 +128,62 @@ function Security() {
       <button type="button" className={buttonQuiet} onClick={lock}>
         Lock now
       </button>
+    </Section>
+  );
+}
+
+// The chat passcode is kept encrypted with the rest of your data on this phone. It is
+// never put in a backup file and never built into the app.
+function ChatPasscode() {
+  const { data, updatePrefs } = useApp();
+  const [value, setValue] = useState("");
+  const [message, setMessage] = useState("");
+  const saved = Boolean(data.prefs.chatPasscode);
+
+  async function save(e) {
+    e.preventDefault();
+    if (value.trim().length < 20) return setMessage("The passcode is at least 20 characters long.");
+    await updatePrefs({ chatPasscode: value.trim() });
+    setValue("");
+    setMessage("Saved on this phone.");
+  }
+
+  async function remove() {
+    await updatePrefs({ chatPasscode: undefined }); // undefined is left out when saved
+    setMessage("Removed from this phone.");
+  }
+
+  return (
+    <Section title="Chat passcode">
+      <p className="text-sm text-muted">
+        {saved
+          ? "A passcode is saved on this phone, so chat works."
+          : "Type the passcode you set in Vercel (CHAT_PASSCODE) to turn chat on."}
+      </p>
+      <form onSubmit={save} className="space-y-3" noValidate>
+        <label htmlFor="chat-passcode" className={label}>
+          {saved ? "Replace the passcode" : "Passcode"}
+        </label>
+        <input
+          id="chat-passcode"
+          type="password"
+          autoComplete="off"
+          maxLength={200}
+          className={input}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+        {message && <p className="text-sm text-ink">{message}</p>}
+        <button type="submit" className={buttonQuiet}>
+          Save passcode
+        </button>
+      </form>
+      {saved && (
+        <button type="button" className={buttonQuiet} onClick={remove}>
+          Remove passcode
+        </button>
+      )}
+      <p className="text-xs text-muted">Kept encrypted on this phone only. It is never put in a backup file.</p>
     </Section>
   );
 }
@@ -307,6 +366,7 @@ export default function Settings() {
       </p>
       <MoneySettings />
       <Security />
+      <ChatPasscode />
       <Backup />
       <DangerZone />
     </div>
