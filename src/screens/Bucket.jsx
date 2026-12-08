@@ -1,4 +1,4 @@
-// One bucket on its own page (Food, Medicine, Outing or Savings): what it holds now,
+// One bucket on its own page (Food, Medicine, Subscription, Outing or Savings): what it holds now,
 // a quick "I spent money" form for it, and every entry that put money in or took
 // money out, newest first. Tap an entry to change it or delete it.
 import { useState } from "react";
@@ -13,6 +13,7 @@ import { buttonQuiet, card, heroCard } from "../components/ui.js";
 export const BUCKET_PAGES = {
   food: { name: "Food", spendBucket: "food" },
   medicine: { name: "Medicine", spendBucket: "medicine" },
+  subscription: { name: "Subscription", spendBucket: "subscription" },
   outing: { name: "Outing Fund", spendBucket: "outing" },
   savings: { name: "Savings", spendBucket: "other" },
 };
@@ -77,6 +78,9 @@ export default function Bucket({ bucketKey, onBack, onEdit }) {
         <div>
           <p className="text-sm font-semibold text-ink-muted">{page.name} has</p>
           <p className={`num text-3xl font-extrabold ${balance < 0 ? "text-danger-soft" : ""}`}>{formatPKR(balance)}</p>
+          {view.room?.[bucketKey] === 0 && (
+            <p className="text-sm font-semibold text-forest-light">Bucket is full: goal completed. Extra income goes to Savings.</p>
+          )}
         </div>
       </div>
 
