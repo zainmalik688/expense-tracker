@@ -9,17 +9,41 @@ export const LIMITS = {
   outingCap: [0, 10_00_000],
 };
 
+// Subscription settings (new rules, 2026-12-08). Settings that have them use the
+// new rules; settings without them keep the old rules, so past days never change.
+export const SUB_LIMITS = {
+  subscriptionCost: [0, 10_00_000],
+  subscriptionDay: [1, 31],
+};
+
 // How the income left after food is shared (whole percentages that add up to 100).
-export const PCT_KEYS = ["medicinePct", "outingPct", "savingsPct"];
-export const DEFAULT_PCTS = { medicinePct: 30, outingPct: 20, savingsPct: 50 };
+export const PCT_KEYS = ["medicinePct", "outingPct", "savingsPct"]; // old rules
+export const NEW_PCT_KEYS = ["medicinePct", "subscriptionPct", "outingPct", "savingsPct"];
+export const DEFAULT_PCTS = { medicinePct: 30, outingPct: 20, savingsPct: 50 }; // old rules
+
+// New-rule defaults (user decision 2026-12-08).
+export const NEW_RULE_DEFAULTS = {
+  subscriptionCost: 3_000,
+  subscriptionDay: 1,
+  medicinePct: 25,
+  subscriptionPct: 25,
+  outingPct: 15,
+  savingsPct: 35,
+};
 
 export const DEFAULT_SETTINGS = {
   medicineCost: 3_000,
   purchaseDay: 1,
   foodBudget: 300,
   outingCap: 1_000,
-  ...DEFAULT_PCTS,
+  ...NEW_RULE_DEFAULTS,
 };
+
+// New rules: Savings is chosen by the person, Subscription exists, full buckets
+// overflow to Savings, leftover food stays in Food, overspending never touches Savings.
+export function usesNewRules(settings) {
+  return "subscriptionPct" in settings;
+}
 
 // Settings saved before the percentages existed get the default percentages.
 export function withPcts(settings) {
@@ -28,7 +52,7 @@ export function withPcts(settings) {
 
 export const TEXT_MAX = 200; // notes and reasons
 export const BACKDATE_DAYS = 30; // entries can be added up to 30 days back (Q11)
-export const BUCKETS = ["food", "medicine", "outing", "other"];
+export const BUCKETS = ["food", "medicine", "subscription", "outing", "other"];
 export const EVENT_TYPES = [
   "setup",
   "settings",
@@ -61,12 +85,21 @@ export function settingsErrors(settings) {
       errors.push(`${key} must be a whole number from ${range[0]} to ${range[1]}.`);
     }
   }
-  const full = withPcts(settings);
-  for (const key of PCT_KEYS) {
+  const isNew = ["subscriptionCost", "subscriptionDay", "subscriptionPct"].some((key) => key in settings);
+  if (isNew) {
+    for (const [key, range] of Object.entries(SUB_LIMITS)) {
+      if (!inRange(settings[key], range)) {
+        errors.push(`${key} must be a whole number from ${range[0]} to ${range[1]}.`);
+      }
+    }
+  }
+  const full = isNew ? settings : withPcts(settings);
+  const keys = isNew ? NEW_PCT_KEYS : PCT_KEYS;
+  for (const key of keys) {
     if (!inRange(full[key], [0, 100])) errors.push(`${key} must be a whole number from 0 to 100.`);
   }
-  if (errors.length === 0 && PCT_KEYS.reduce((sum, key) => sum + full[key], 0) !== 100) {
-    errors.push("The three percentages must add up to 100.");
+  if (errors.length === 0 && keys.reduce((sum, key) => sum + full[key], 0) !== 100) {
+    errors.push("The percentages must add up to 100.");
   }
   return errors;
 }
@@ -92,6 +125,9 @@ export function eventErrors(event) {
 
   if (!inRange(event.amount, [1, MAX_AMOUNT])) errors.push("amount must be a whole number of rupees above 0.");
   if (event.type === "spend" && !BUCKETS.includes(event.bucket)) errors.push("bucket is not valid.");
+  if (event.type === "income" && event.toSavings !== undefined && !inRange(event.toSavings, [0, MAX_AMOUNT])) {
+    errors.push("toSavings must be a whole number of rupees.");
+  }
   if (!isText(event.note, false)) errors.push(`note must be text of at most ${TEXT_MAX} characters.`);
   if (event.type === "withdrawal" && !isText(event.reason, true)) errors.push("A reason is required.");
   if (event.type === "goal_bought" && (typeof event.goalId !== "string" || event.goalId === "")) {
