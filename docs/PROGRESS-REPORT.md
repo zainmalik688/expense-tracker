@@ -16,9 +16,10 @@ Labels used: **Done + tested** · **Done, not tested** · **Placeholder** (file 
 | (b) | Screens + IndexedDB + PIN + backup | **Done + tested** (34 storage tests; mutation check 11/11; desktop browser; phone checklist passed 2026-12-07) |
 | (c) | Goals | **Done + tested** (11 new tests; mutation check 6/6; desktop browser; phone checklist passed 2026-12-07) |
 | (d) | PWA + Vercel deploy | **Done + tested**: deployed; live headers and offline check in headless Chrome; installed on the phone and works offline (2026-12-07) |
-| (e) | Chatbot + serverless function | Planned |
+| — | Food first + % split, "I spent money", bucket pages, stay unlocked after refresh | **Done + tested** (tests + browser); phone not yet |
+| (e) | Chatbot + serverless function | **Done, partly tested**: 20 API tests (mutation check 4/4), Chat screen browser-checked; real AI answers not checked (keys not set) |
 
-Deployed: the app on Vercel Hobby (a `vercel.app` address; the address is kept out of this report). `/api/chat` is still the Phase (d) stub.
+Deployed: the app on Vercel Hobby (a `vercel.app` address; the address is kept out of this report). The 2026-12-08 work is not deployed yet.
 
 ---
 
@@ -222,6 +223,24 @@ The preview replays the whole log with the typed income added, using the same co
 
 **Not tested yet:** these changes on the phone (they reach it after the next push to GitHub, which Vercel deploys).
 
+### 2026-12-08: Easier money flow, stay unlocked, and the chat (Done + tested; phone not yet)
+
+The user said the app was still too tricky and asked for four things. Their answers to four questions decided the details.
+
+| Request | User's decision | What changed |
+|---|---|---|
+| Each income: food first (e.g. Rs 300), then the rest by % | Food = the daily food budget in Settings; **all three by %** (Medicine 30 / Outing 20 / Savings 50 to start) | `allocate.js` rewritten. Medicine and Outing are rounded down; Savings gets the rest, so the parts always add up. The Outing fund still never goes above its cap (the extra goes to Savings). Settings has two % boxes; Savings shows "gets the rest". Old settings without % are read as 30/20/50. Medicine is no longer guaranteed (accepted by the user); its daily amount is shown as information, and only a food shortfall is red |
+| A separate "spent" section: pick Food / Medicine / Outing and cut from it | — | Today has an **"I spent money"** card: pick Food, Medicine, Outing or Savings, type the amount, Save. It says how much the bucket holds and warns before saving if the extra will come from Savings |
+| Add, edit and remove for each bucket and goal | — | Tapping a bucket on Today opens **its own page**: what it holds, a spend form for it, "I bought this month's medicine" (Medicine) or "Add money" / "Emergency take-out" (Savings), and every entry that put money in or took it out; tapping one opens Edit/Delete. Goals already had add, edit, reorder and delete |
+| Refresh should not ask for the PIN | **Stay unlocked a while** | The non-extractable key is kept in IndexedDB with an end time (renewed every 15 s while open; auto-lock time after hiding). Lock, auto-lock and wipe delete it. Settings explains this |
+| The AI should answer any question about my money | — | The summary now also has the split rule and money in/out totals (today, 7 and 30 days). Chat screen with sample questions, the privacy warning and the note under replies; passcode box in Settings (kept encrypted, never in a backup, kept when restoring a backup) |
+
+**Tests:** 198 pass (137 core, 41 storage, 20 API). Core: allocation and replay tests rewritten for the new rule, 2 new validation tests; mutation check 6/6 (rounding, cap, food first, food top-up, sum to 100, old-settings defaults). Storage: 4 new session tests (expiry exactly at the end time, deleted on Lock and wipe, an extractable key refused, key bytes cannot be exported). API: 20 tests (405, 413, 503, 401, six kinds of 400, 429, primary answer, Gemini first, fallback on error and timeout, both failing, no provider, logs hold no question, key, summary or reply); mutation check 4/4.
+
+**Browser check at phone size** (made-up data, test PIN): typing Rs 1,300 previewed Food 300, Medicine 300, Outing 200, Savings 500; spending Rs 250 from Outing (which held 200) warned that Rs 50 would come from Savings, then saved; Outing became 0 and Savings 450; a refresh stayed unlocked; the Outing page listed both entries and deleting the spend put Outing back to 200; Lock then refresh asked for the PIN and the saved key was gone; Chat without a passcode pointed to Settings, and with one showed the "resting" message (the preview server has no `/api`).
+
+**Not tested yet:** real AI answers (the user must add the keys and passcode in Vercel); the 15 test questions; everything on the phone; the session ending after the auto-lock time on a real phone.
+
 ---
 
 ## 3. Difficulties faced (problem, cause, fix)
@@ -255,6 +274,10 @@ The preview replays the whole log with the typed income added, using the same co
 | 25 | 2026-12-07 | The rebuilt app was first checked on a preview server that should have been stopped | Stopping the background task did not end the server process | Ended the process itself and started the preview again |
 | 26 | 2026-12-07 | The first offline check on the live site found no service worker | The check waited only 4 s; on this connection the worker took about 35 s to download its files and start | Re-ran the check waiting until the worker was active (up to 60 s); it then passed |
 | 27 | 2026-12-07 | The user could not find how to delete an income added by mistake | Delete was only inside Edit, opened by tapping a History row, with no hint | Added "Undo last income" on Today, a hint and arrows in History |
+| 28 | 2026-12-08 | Changing the split rule broke 29 existing tests | They checked the old order (medicine share first) | Rewrote the expected numbers by hand for the new rule, then ran a mutation check to prove the new tests catch mistakes |
+| 29 | 2026-12-08 | Data saved before the change had no percentages | The settings records only had the four old fields | Missing percentages are read as 30/20/50; a record with only some of them is refused. Tested |
+| 30 | 2026-12-08 | Keeping the app unlocked across a refresh means storing the key | Memory is lost on refresh | The key is stored non-extractable (it can be used but not read out), with an end time, and deleted on Lock. A late "renew" can never bring it back after Lock, because renewals stop as soon as the app locks |
+| 31 | 2026-12-08 | The built-in test browser could not open the preview address at first | The server was still starting | Opened it again once the server answered |
 
 ---
 
@@ -264,4 +287,6 @@ The preview replays the whole log with the typed income added, using the same co
 - Clearing Chrome's site data deletes everything; only backups protect against it.
 - The chat rate limit is approximate on serverless.
 - The wait after wrong PINs is kept in the browser's local storage, so clearing it resets the wait. It only slows someone tapping on the screen.
+- Until the auto-lock time has passed, someone holding the phone can open the app without the PIN (the user chose this to avoid the PIN on every refresh).
+- Medicine gets a percentage, so it can fall behind the monthly cost; the app shows how much per day is needed but does not force it.
 - Auto-lock relies on the browser telling the app it went to the background; a timer cannot run while Chrome is fully suspended, so the lock is applied when the app comes back.

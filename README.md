@@ -10,7 +10,7 @@
 ![Vite](https://img.shields.io/badge/Vite-build-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-styling-06B6D4?logo=tailwindcss&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-offline-5A0FC8?logo=pwa&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-170_tests-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-198_tests-6E9F18?logo=vitest&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-Hobby_(free)-000000?logo=vercel&logoColor=white)
 ![Currency](https://img.shields.io/badge/Currency-PKR_only-01411C)
 
@@ -77,7 +77,10 @@ It shows one honest number, **"safe to spend today"**, keeps an editable history
 | Phase (d): installable PWA + Vercel deploy | ✅ | **Deployed on Vercel.** Live security headers checked; works offline (headless Chrome and on the phone: installed to the home screen, opens in airplane mode) |
 | Warm theme (peach, cream, bucket colours, icon tiles) | ✅ | Browser-checked at phone size, no CSP errors; seen on the phone |
 | Easier Today and History | 🟡 | Live split preview while typing income, today's split always shown, "Undo last income", History edit hint. Browser-checked; phone check pending |
-| Phase (e): AI chat + serverless function | ⬜ | The numbers-only summary builder is done and tested in Phase (a) |
+| Food first, then % split (user decision) | ✅ | Food up to the daily budget, then Medicine / Outing / Savings by % (default 30/20/50, set in Settings). Tests rewritten; mutation check 6/6 |
+| "I spent money" + a page per bucket | 🟡 | Pick Food, Medicine, Outing or Savings and the money is cut from it; each bucket page lists money in and out with edit and delete. Browser-checked; phone check pending |
+| Stay unlocked after a refresh | 🟡 | Until the auto-lock time or Lock (user decision). 4 storage tests; browser-checked; phone check pending |
+| Phase (e): AI chat + serverless function | 🟡 | `/api/chat` with Groq → Gemini fallback, **20 tests** (mutation check 4/4), Chat screen and passcode in Settings. Not live until the keys are set in Vercel; real answers not checked yet |
 
 ---
 
@@ -126,33 +129,32 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    IN(["Income entry<br/>e.g. Rs 2,000"]) --> M{"Medicine share<br/>still needed today?"}
-    M -->|"yes"| MS["💊 Medicine gets up to today's share<br/>share = ⌈(monthly cost − balance) ÷ days left⌉<br/>fixed at the start of the day"]
-    M -->|"no"| F
-    MS --> F{"Food budget<br/>still open today?"}
+    IN(["Income entry<br/>e.g. Rs 1,300"]) --> F{"Food budget<br/>still open today?"}
     F -->|"yes"| FS["🍲 Food gets up to the daily budget"]
-    F -->|"no"| O
-    FS --> O{"Outing fund<br/>below its cap?"}
-    O -->|"yes"| OS["🎉 Outing topped up to the cap"]
-    O -->|"no"| S
-    OS --> S["🏦 Everything left → Savings"]
-    S --> CARD["Split card<br/>red warning with the exact amount<br/>if medicine or food is short"]
+    F -->|"no"| R
+    FS --> R["What is left is shared by %<br/>(set in Settings, default 30 / 20 / 50)"]
+    R --> MS["💊 Medicine %"]
+    R --> OS["🎉 Outing % (never above its cap;<br/>the extra goes to Savings)"]
+    R --> S["🏦 Savings % + rounded-off rupees"]
+    MS --> CARD["Split card<br/>red warning if food is short"]
+    OS --> CARD
+    S --> CARD
 
     classDef done fill:#16a34a,stroke:#14532d,color:#ffffff
     classDef rule fill:#7c3aed,stroke:#4c1d95,color:#ffffff
-    class IN,MS,FS,OS,S,CARD done
-    class M,F,O rule
+    class IN,FS,R,MS,OS,S,CARD done
+    class F rule
 ```
 
-Worked example (medicine Rs 3,000 due on the 1st, 25 days away; food Rs 500; outing at Rs 600 of Rs 1,000):
+Worked example (food budget Rs 300; Medicine 30%, Outing 20%, Savings 50%; outing fund empty, cap Rs 1,000):
 
-| Income | 💊 Medicine | 🍲 Food | 🎉 Outing | 🏦 Savings | Warning |
+| Income | 🍲 Food | 💊 Medicine | 🎉 Outing | 🏦 Savings | Warning |
 |---:|---:|---:|---:|---:|---|
-| Rs 2,000 | 120 | 500 | 400 | 980 | — |
-| Rs 400 | 120 | 280 | 0 | 0 | 🔴 Food short by Rs 220 |
-| Rs 80 | 80 | 0 | 0 | 0 | 🔴 Medicine short by Rs 40, food by Rs 500 |
+| Rs 1,300 | 300 | 300 | 200 | 500 | — |
+| Rs 200 | 200 | 0 | 0 | 0 | 🔴 Food short by Rs 100 |
+| Rs 333 | 300 | 9 | 6 | 18 | — |
 
-A missed medicine amount is **not** added again tomorrow: the formula already re-spreads it over the days left (Rs 122 instead of Rs 120), so it can never be counted twice.
+Medicine is **not guaranteed** to reach the monthly cost (the user's choice). The medicine card shows how much per day is needed to be ready by the purchase date, as information.
 
 ---
 
@@ -299,7 +301,7 @@ expense-tracker/
 │   ├── money.js                         ✅ whole rupees, lakh formatting
 │   ├── dates.js                         ✅ Pakistan dates, purchase dates (short months)
 │   ├── medicine.js                      ✅ daily share, days left
-│   ├── allocate.js                      ✅ split one income in priority order
+│   ├── allocate.js                      ✅ food first, then % of the rest
 │   ├── replay.js                        ✅ event log → balances, midnight sweep, spending rules
 │   ├── averages.js                      ✅ 7/30-day income and savings averages
 │   ├── safeToSpend.js                   ✅ corrected safe-to-spend formula
@@ -308,13 +310,13 @@ expense-tracker/
 │   ├── validate.js                      ✅ settings, events, entry dates, PIN
 │   └── view.js                          ✅ everything the screens need, in one call
 ├── 🔐 src/storage/                      ✅ Phase (b): IndexedDB, AES-GCM encryption, backup
-├── 🖥️ src/screens/ · src/components/    🟡 Setup, Lock, Today, History, Edit, Settings (b) and Goals (c) ✅, warm theme + line icons (`icons.jsx`); Chat (e) planned
-├── 🧠 src/state/ · src/chat/            🟡 app state (b); chat client ⬜ (e)
-├── 🔌 api/chat.js · api/_lib/           ⬜ Phase (e): the one serverless function
+├── 🖥️ src/screens/ · src/components/    🟡 Setup, Lock, Today, History, Edit, Settings (b), Goals (c) ✅; "I spent money", bucket pages, Chat 🟡 (browser-checked)
+├── 🧠 src/state/ · src/chat/            🟡 app state (b), stays unlocked after refresh; chat client (e)
+├── 🔌 api/chat.js · api/_lib/           🟡 Phase (e): the one serverless function (tested; keys not set yet)
 ├── 🧪 tests/
-│   ├── core/                            ✅ 133 tests (10 files) + helpers
-│   ├── storage/                         ✅ 37 tests: encryption, store, goals, backup import
-│   ├── api/                             ⬜ Phase (e)
+│   ├── core/                            ✅ 137 tests (10 files) + helpers
+│   ├── storage/                         ✅ 41 tests: encryption, store, goals, backup import, refresh session
+│   ├── api/                             ✅ 20 tests: /api/chat checks, fallback, no logging
 │   └── fixtures/                        ✅ made-up backup files
 ├── 🌐 public/                           ✅ icons (SVG, PNG, maskable, apple-touch, favicon), robots.txt
 ├── ▲ vercel.json                        🟡 security headers written, not deployed

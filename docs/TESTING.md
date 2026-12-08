@@ -49,8 +49,15 @@ npm test
 - [ ] "Undo last income" asks first, then removes it and the balances go back.
 - [ ] History says "Tap an entry to change it or delete it"; tapping a row opens Edit, where "Delete this entry" works.
 
+### 2026-12-08 changes
+- [ ] Typing Rs 1,300 with the defaults previews Food 300, Medicine 300, Outing 200, Savings 500.
+- [ ] Settings shows the Medicine and Outing % boxes and "Savings gets the rest"; changing them changes the next income.
+- [ ] "I spent money": choosing Outing and typing more than it holds warns that the extra comes from Savings; Save cuts it from Outing.
+- [ ] Tapping each bucket opens its page; tapping an entry there opens Edit, where Delete works.
+- [ ] Refreshing or reopening the app within the auto-lock time does not ask for the PIN; after Lock, or after the auto-lock time in the background, it does.
+
 ### Phase (e)
-- [ ] Wrong passcode → error message, no AI call.
+- [ ] The chat passcode is saved in Settings; Chat shows the sample questions.- [ ] Wrong passcode → error message, no AI call.
 - [ ] The 15 test questions (English + Roman Urdu): numbers copied exactly, "I don't have that number" when missing, never advises using medicine money, ignores a prompt-injection attempt.
 - [ ] The request in DevTools contains only `question` and the numbers summary.
 - [ ] Vercel function logs contain no question, summary or reply text.
