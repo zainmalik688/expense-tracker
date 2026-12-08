@@ -11,6 +11,13 @@ const ADD_TYPES = ["spend", "income", "deposit", "withdrawal", "medicine_bought"
 
 // `initial` is the event being edited, or null to add a new one.
 // `startType` picks the first entry type shown when adding.
+// 0 is allowed here (saving nothing), unlike the entry amount.
+function parseSaving(text) {
+  const clean = text.replace(/[,\s]/g, "");
+  if (!/^\d+$/.test(clean)) return { ok: false, error: "Use whole rupees only." };
+  return { ok: true, value: Number(clean) };
+}
+
 export default function EntryForm({ initial, today, onSubmit, onCancel, startType = "spend" }) {
   const [type, setType] = useState(initial?.type ?? startType);
   const [bucket, setBucket] = useState(initial?.bucket ?? "food");
@@ -18,6 +25,7 @@ export default function EntryForm({ initial, today, onSubmit, onCancel, startTyp
   const [date, setDate] = useState(initial?.date ?? today);
   const [note, setNote] = useState(initial?.note ?? "");
   const [reason, setReason] = useState(initial?.reason ?? "");
+  const [toSavings, setToSavings] = useState(initial?.toSavings === undefined ? "" : String(initial.toSavings));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
@@ -31,11 +39,14 @@ export default function EntryForm({ initial, today, onSubmit, onCancel, startTyp
       found.date = `Pick today or a day up to ${BACKDATE_DAYS} days back.`;
     }
     if (type === "withdrawal" && reason.trim() === "") found.reason = "A reason is required.";
+    const saving = type === "income" && toSavings.trim() !== "" ? parseSaving(toSavings) : null;
+    if (saving && !saving.ok) found.toSavings = saving.error;
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
     const fields = { type, date, amount: parsed.value };
     if (type === "spend") fields.bucket = bucket;
+    if (saving) fields.toSavings = saving.value;
     if (type === "withdrawal") fields.reason = reason.trim();
     if (note.trim() !== "") fields.note = note.trim();
     if (initial?.goalId) fields.goalId = initial.goalId;
@@ -68,7 +79,7 @@ export default function EntryForm({ initial, today, onSubmit, onCancel, startTyp
       )}
 
       {type === "spend" && (
-        <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Spend from">
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Spend from">
           {BUCKETS.map((b) => (
             <button
               key={b}
@@ -89,6 +100,16 @@ export default function EntryForm({ initial, today, onSubmit, onCancel, startTyp
       {type === "deposit" && <p className="text-sm text-muted">A deposit goes straight to Savings. It is not income.</p>}
 
       <AmountInput id="entry-amount" label="Amount" value={amount} onChange={setAmount} error={errors.amount} autoFocus />
+
+      {type === "income" && (
+        <AmountInput
+          id="entry-to-savings"
+          label="Put in Savings (with the new rules; leave empty for nothing)"
+          value={toSavings}
+          onChange={setToSavings}
+          error={errors.toSavings}
+        />
+      )}
 
       <div>
         <label htmlFor="entry-date" className={label}>

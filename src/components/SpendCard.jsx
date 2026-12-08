@@ -1,10 +1,12 @@
-// "I spent money": pick where it came from (Food, Medicine, Outing or Savings), type
-// the amount, tap Save. The money is cut from that bucket; anything above what the
-// bucket holds comes from Savings (the app says so before you save).
+// "I spent money": pick where it came from (Food, Medicine, Subscription, Outing or
+// Savings), type the amount and the date, tap Save. The money is cut from that bucket.
+// Above what the bucket holds: old rules take the extra from Savings; new rules let the
+// bucket go below zero (the app says so before you save).
 import { useState } from "react";
 import { useApp } from "../state/AppState.jsx";
 import { formatPKR, parseAmount } from "../core/money.js";
-import { TEXT_MAX } from "../core/validate.js";
+import { addDays } from "../core/dates.js";
+import { BACKDATE_DAYS, TEXT_MAX, isAllowedEntryDate } from "../core/validate.js";
 import AmountInput from "./AmountInput.jsx";
 import { IconTile } from "./icons.jsx";
 import { button, card, input, label } from "./ui.js";
@@ -13,6 +15,7 @@ import { button, card, input, label } from "./ui.js";
 const CHOICES = [
   ["food", "Food", "food"],
   ["medicine", "Medicine", "medicine"],
+  ["subscription", "Subscription", "subscription"],
   ["outing", "Outing", "outing"],
   ["other", "Savings", "savings"],
 ];
@@ -22,10 +25,12 @@ export default function SpendCard({ fixedBucket = null }) {
   const [bucket, setBucket] = useState(fixedBucket ?? "food");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [date, setDate] = useState(today);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState("");
 
+  const choices = CHOICES.filter(([value]) => value !== "subscription" || view.newRules);
   const chosen = CHOICES.find(([value]) => value === bucket);
   const has = view.balances[chosen[2]];
   const parsed = amount.trim() === "" ? null : parseAmount(amount);
@@ -38,7 +43,11 @@ export default function SpendCard({ fixedBucket = null }) {
       setError(result.error);
       return;
     }
-    const fields = { type: "spend", date: today, bucket, amount: result.value };
+    if (!isAllowedEntryDate(date, today)) {
+      setError(`Pick today or a day up to ${BACKDATE_DAYS} days back.`);
+      return;
+    }
+    const fields = { type: "spend", date, bucket, amount: result.value };
     if (note.trim() !== "") fields.note = note.trim();
     setSaving(true);
     const saved = await addEntry(fields);
@@ -50,6 +59,7 @@ export default function SpendCard({ fixedBucket = null }) {
     setError("");
     setAmount("");
     setNote("");
+    setDate(today);
     setDone(`Saved: ${formatPKR(result.value)} taken from ${chosen[1]}.`);
   }
 
@@ -59,8 +69,8 @@ export default function SpendCard({ fixedBucket = null }) {
       {!fixedBucket && (
         <div>
           <p className={label}>Where did the money come from?</p>
-          <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Spent from">
-            {CHOICES.map(([value, name, icon]) => (
+          <div className={`grid gap-2 ${choices.length === 5 ? "grid-cols-5" : "grid-cols-4"}`} role="radiogroup" aria-label="Spent from">
+            {choices.map(([value, name, icon]) => (
               <button
                 key={value}
                 type="button"
@@ -70,12 +80,12 @@ export default function SpendCard({ fixedBucket = null }) {
                   setBucket(value);
                   setDone("");
                 }}
-                className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-xs font-semibold ${
+                className={`flex min-w-0 flex-col items-center gap-1 rounded-2xl py-2 text-[11px] font-semibold ${
                   bucket === value ? "bg-ink text-cream" : "bg-sand text-ink"
                 }`}
               >
                 <IconTile name={icon} small />
-                {name}
+                <span className="max-w-full truncate px-0.5">{name === "Subscription" ? "Subscr." : name}</span>
               </button>
             ))}
           </div>
@@ -96,9 +106,29 @@ export default function SpendCard({ fixedBucket = null }) {
       />
       {extra > 0 && (
         <p className="text-sm text-danger">
-          {chosen[1]} only has {formatPKR(Math.max(0, has))}. The other {formatPKR(extra)} will come from Savings.
+          {chosen[1]} only has {formatPKR(Math.max(0, has))}.{" "}
+          {view.newRules
+            ? `${chosen[1]} will go below zero by ${formatPKR(extra)} (shown in red). Savings is not used.`
+            : `The other ${formatPKR(extra)} will come from Savings.`}
         </p>
       )}
+      <div>
+        <label htmlFor={`spend-date-${fixedBucket ?? "any"}`} className={label}>
+          When did you spend it?
+        </label>
+        <input
+          id={`spend-date-${fixedBucket ?? "any"}`}
+          type="date"
+          className={input}
+          value={date}
+          min={addDays(today, -BACKDATE_DAYS)}
+          max={today}
+          onChange={(e) => {
+            setDate(e.target.value);
+            setDone("");
+          }}
+        />
+      </div>
       <div>
         <label htmlFor={`spend-note-${fixedBucket ?? "any"}`} className={label}>
           What was it for? (optional, stays on this phone)
