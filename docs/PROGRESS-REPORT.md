@@ -257,6 +257,12 @@ Gemini gave correct answers in the second run, but timed out twice in the third 
 
 **Not tested yet:** the chat on the live site (the values must also be added in Vercel) and on the phone; the full list of 15 test questions.
 
+### 2026-12-08: Food-first rule made permanent (docs only)
+
+The user asked to make this a permanent rule: every income first gives Rs 300 to Food, and only the rest is split by percentage between Medicine, Outing and Savings; the food amount stays editable. The app already worked this way (`src/core/allocate.js`, default food budget Rs 300 in `src/core/validate.js`), so no code changed. `PROPOSAL.md` now calls it the permanent rule, its default food budget says Rs 300 (was still Rs 500), and its worked examples (§3.12) and edge cases E2/E3 were rewritten for the new order.
+
+**Note for the phone:** data saved before this change keeps its old food budget (for example Rs 500) until it is changed in Settings → "Daily food budget".
+
 ---
 
 ## 3. Difficulties faced (problem, cause, fix)
@@ -298,6 +304,7 @@ Gemini gave correct answers in the second run, but timed out twice in the third 
 | 33 | 2026-12-08 | Groq once returned an empty answer | `gpt-oss` thinks before answering, and the 300-token cap ran out first | For `gpt-oss` models only: brief thinking (`reasoning_effort: low`) and a 1,000-token cap; tested |
 | 34 | 2026-12-08 | Answers came in the wrong language | The rule did not say what decides the language | The language now follows the question only |
 | 35 | 2026-12-08 | Gemini timed out twice in a row of tests | Likely its free per-minute limit after many calls | 12 s per provider; Groq answers first, so Gemini is only the backup |
+| 36 | 2026-12-08 | The proposal still said the default food budget was Rs 500 and its worked examples used the old order | The rule change updated the code and §3.4 but not the older sections | Updated the default, the worked examples and edge cases E2/E3 to the food-first rule |
 
 ---
 
