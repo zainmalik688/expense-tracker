@@ -3,8 +3,10 @@ import { replay } from "../../src/core/replay.js";
 import { addDays } from "../../src/core/dates.js";
 import { makeLog, allNumbers } from "./helpers.js";
 
-// Setup on 7 Dec 2026 with the defaults: medicine 3,000 on the 1st, food 500, outing cap 1,000.
-// The first purchase date is 1 Jan 2027, 25 days away, so the first share is 120.
+// Setup on 7 Dec 2026 with the defaults: medicine 3,000 on the 1st, food 300, outing cap 1,000,
+// and what is left after food shared Medicine 30% / Outing 20% / Savings 50%.
+// The first purchase date is 1 Jan 2027, 25 days away, so the daily medicine share is 120
+// (shown as information only: medicine gets its %, it is not guaranteed).
 const START = "2026-12-07";
 
 function incomeEveryDay(log, from, to, amount) {
@@ -21,33 +23,36 @@ describe("normal days", () => {
     expect(r.balances).toEqual({ medicine: 0, food: 0, outing: 0, savings: 0 });
   });
 
-  test("one income fills every bucket in order", () => {
+  test("one income: food first, then 30/20/50 of the rest", () => {
     const log = makeLog();
     log.setup(START);
     const e = log.income(START, 2000);
     const r = replay(log.events, START);
-    expect(r.results[e.id].split).toMatchObject({ medicine: 120, food: 500, outing: 1000, savings: 380 });
-    expect(r.balances).toEqual({ medicine: 120, food: 500, outing: 1000, savings: 380 });
+    expect(r.results[e.id].split).toMatchObject({ medicine: 510, food: 300, outing: 340, savings: 850 });
+    expect(r.balances).toEqual({ medicine: 510, food: 300, outing: 340, savings: 850 });
     expect(r.results[e.id].red).toBe(false);
   });
 
-  test("the medicine target stays fixed across entries in one day", () => {
+  test("the medicine share stays fixed for the day; medShort shows how far behind it is", () => {
     const log = makeLog();
     log.setup(START);
-    log.income(START, 100);
-    const second = log.income(START, 1000);
+    log.income(START, 100); // all to food
+    expect(replay(log.events, START).today.medShort).toBe(120);
+    const second = log.income(START, 1000); // food 200, then 800 shared
     const r = replay(log.events, START);
-    expect(r.results[second.id].split.medicine).toBe(20);
-    expect(r.balances.medicine).toBe(120);
+    expect(r.results[second.id].split).toMatchObject({ food: 200, medicine: 240, outing: 160, savings: 400 });
+    expect(r.today).toMatchObject({ medTarget: 120, medShort: 0 });
   });
 
-  test("low income shows a red shortfall with exact amounts", () => {
+  test("low income: red only because food is short", () => {
     const log = makeLog();
     log.setup(START);
     const e = log.income(START, 80);
     const r = replay(log.events, START);
-    expect(r.results[e.id]).toMatchObject({ red: true, split: { medShort: 40, foodShort: 500 } });
-    expect(r.today).toMatchObject({ medShort: 40, foodShort: 500 });
+    expect(r.results[e.id]).toMatchObject({ red: true, split: { food: 80, medShort: 120, foodShort: 220 } });
+    expect(r.today).toMatchObject({ medShort: 120, foodShort: 220 });
+    const full = log.income(START, 220);
+    expect(replay(log.events, START).results[full.id].red).toBe(false); // medicine behind is not red
   });
 
   test("events on the same day run in time order, not array order", () => {
@@ -57,8 +62,8 @@ describe("normal days", () => {
     const early = log.income(START, 50);
     early.at = late.at - 500; // entered earlier in the day (still after the setup)
     const r = replay(log.events, START);
-    expect(r.results[early.id].split.medicine).toBe(50);
-    expect(r.results[late.id].split.medicine).toBe(70);
+    expect(r.results[early.id].split.food).toBe(50);
+    expect(r.results[late.id].split).toMatchObject({ food: 250, medicine: 225 });
   });
 });
 
@@ -67,18 +72,16 @@ describe("medicine cycle", () => {
     const log = makeLog();
     log.setup(START);
     log.income(START, 80);
-    expect(replay(log.events, "2026-12-08").today.medTarget).toBe(122);
+    expect(replay(log.events, "2026-12-08").today.medTarget).toBe(125); // 3,000 over 24 days
   });
 
-  test("daily shares add up to exactly the monthly cost by the purchase date", () => {
-    for (const cost of [3000, 1000, 2999, 7]) {
-      const log = makeLog();
-      log.setup(START, { medicineCost: cost });
-      incomeEveryDay(log, START, "2026-12-31", 100000);
-      const r = replay(log.events, "2027-01-01");
-      expect(r.balances.medicine).toBe(cost);
-      expect(r.today.medTarget).toBe(0);
-    }
+  test("medicine gets its % every day, even past the monthly cost", () => {
+    const log = makeLog();
+    log.setup(START);
+    incomeEveryDay(log, START, "2026-12-31", 1300); // 25 days of 300 medicine
+    const r = replay(log.events, "2027-01-01");
+    expect(r.balances.medicine).toBe(7500);
+    expect(r.today.medTarget).toBe(0);
   });
 
   test("on the purchase date everything missing is due; the day after it is overdue", () => {
@@ -90,26 +93,26 @@ describe("medicine cycle", () => {
 
   test("bought medicine: subtracts, takes the extra from Savings, starts the next cycle tomorrow", () => {
     const log = makeLog();
-    log.setup(START);
-    incomeEveryDay(log, START, "2027-01-01", 10000);
-    const bought = log.boughtMedicine("2027-01-01", 3100);
-    const after = log.income("2027-01-01", 1000);
+    log.setup("2026-12-25");
+    log.income("2027-01-01", 1300); // medicine 300
+    const bought = log.boughtMedicine("2027-01-01", 400);
+    const after = log.income("2027-01-01", 1000); // food is full: 1,000 shared
     const r = replay(log.events, "2027-01-01");
     expect(r.results[bought.id]).toEqual({ fromSavings: 100, red: true });
-    expect(r.balances.medicine).toBe(0);
     expect(r.nextPurchase).toBe("2027-02-01");
-    expect(r.results[after.id].split.medicine).toBe(0);
+    expect(r.results[after.id].split.medicine).toBe(300);
+    expect(r.balances.medicine).toBe(300);
     expect(r.today.medShort).toBe(0);
-    expect(replay(log.events, "2027-01-02").today.medTarget).toBe(100); // 3,000 over 30 days
+    expect(replay(log.events, "2027-01-02").today.medTarget).toBe(90); // 2,700 still needed over 30 days
   });
 
-  test("after buying, income the same day collects nothing more for medicine (Q5)", () => {
+  test("after buying, medicine is not behind for the rest of the day (Q5)", () => {
     const log = makeLog();
     log.setup("2026-12-25");
     log.boughtMedicine("2027-01-01", 3000); // nothing collected yet: all from Savings
     const income = log.income("2027-01-01", 1000);
     const r = replay(log.events, "2027-01-01");
-    expect(r.results[income.id].split.medicine).toBe(0);
+    expect(r.results[income.id].split.medicine).toBe(210);
     expect(r.today.medShort).toBe(0);
   });
 
@@ -128,12 +131,12 @@ describe("midnight and history", () => {
   test("unspent food moves to Savings at midnight", () => {
     const log = makeLog();
     log.setup(START);
-    log.income(START, 500); // medicine 120, food 380
+    log.income(START, 500); // food 300, then medicine 60, outing 40, savings 100
     const spend = log.spend(START, "food", 100);
     const r = replay(log.events, "2026-12-08");
     expect(r.results[spend.id].red).toBe(false);
-    expect(r.days[0].leftoverFood).toBe(280);
-    expect(r.balances).toMatchObject({ food: 0, savings: 280 });
+    expect(r.days[0].leftoverFood).toBe(200);
+    expect(r.balances).toMatchObject({ food: 0, savings: 300 });
   });
 
   test("days the app was closed are still closed one by one", () => {
@@ -144,16 +147,16 @@ describe("midnight and history", () => {
     expect(r.days.map((d) => d.date)).toEqual([
       "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12",
     ]);
-    expect(r.balances.savings).toBe(880);
+    expect(r.balances.savings).toBe(1150); // 850 + 300 unspent food
   });
 
   test("editing or deleting a past entry changes every later number", () => {
     const log = makeLog();
     log.setup("2026-12-05");
     const e = log.income("2026-12-05", 300);
-    expect(replay(log.events, "2026-12-08").balances.savings).toBe(188); // 112 medicine, 188 food swept
+    expect(replay(log.events, "2026-12-08").balances.savings).toBe(300); // all food, swept at midnight
     e.amount = 3000;
-    expect(replay(log.events, "2026-12-08").balances.savings).toBe(1888);
+    expect(replay(log.events, "2026-12-08").balances.savings).toBe(1650); // 1,350 + 300 food
     log.events.splice(log.events.indexOf(e), 1);
     expect(replay(log.events, "2026-12-08").balances.savings).toBe(0);
   });
@@ -162,22 +165,32 @@ describe("midnight and history", () => {
     const log = makeLog();
     log.setup(START);
     const first = log.income(START, 2000);
-    log.settings("2026-12-08", { foodBudget: 300 });
+    log.settings("2026-12-08", { foodBudget: 200, medicinePct: 0, outingPct: 50, savingsPct: 50 });
     const second = log.income("2026-12-08", 2000);
     const r = replay(log.events, "2026-12-08");
-    expect(r.results[first.id].split.food).toBe(500);
-    expect(r.results[second.id].split.food).toBe(300);
+    expect(r.results[first.id].split).toMatchObject({ food: 300, medicine: 510 });
+    expect(r.results[second.id].split).toMatchObject({ food: 200, medicine: 0, outing: 660, savings: 1140 });
+  });
+
+  test("settings saved before the percentages existed use 30/20/50", () => {
+    const log = makeLog();
+    const setup = log.setup(START);
+    for (const key of ["medicinePct", "outingPct", "savingsPct"]) delete setup.settings[key];
+    const e = log.income(START, 1300);
+    const r = replay(log.events, START);
+    expect(r.settings).toMatchObject({ medicinePct: 30, outingPct: 20, savingsPct: 50 });
+    expect(r.results[e.id].split).toMatchObject({ medicine: 300, outing: 200, savings: 500 });
   });
 
   test("lowering the outing cap below the balance keeps the extra (Q8)", () => {
     const log = makeLog();
     log.setup(START);
-    log.income(START, 2000);
-    log.settings(START, { outingCap: 500 });
+    log.income(START, 2000); // outing 340
+    log.settings(START, { outingCap: 200 });
     const e = log.income(START, 1000);
     const r = replay(log.events, START);
-    expect(r.results[e.id].split).toMatchObject({ outing: 0, savings: 1000 });
-    expect(r.balances.outing).toBe(1000);
+    expect(r.results[e.id].split).toMatchObject({ medicine: 300, outing: 0, savings: 700 });
+    expect(r.balances.outing).toBe(340);
   });
 });
 
@@ -185,24 +198,24 @@ describe("spending", () => {
   test("overspending a bucket takes the extra from Savings, flagged red", () => {
     const log = makeLog();
     log.setup(START);
-    log.income(START, 2000); // outing 1000, savings 380
+    log.income(START, 2000); // outing 340, savings 850
     const outing = log.spend(START, "outing", 1500);
     const other = log.spend(START, "other", 100, "made-up note");
     const r = replay(log.events, START);
-    expect(r.results[outing.id]).toEqual({ fromSavings: 500, red: true });
+    expect(r.results[outing.id]).toEqual({ fromSavings: 1160, red: true });
     expect(r.results[other.id]).toEqual({ fromSavings: 100, red: true });
-    expect(r.balances).toMatchObject({ outing: 0, savings: -220 }); // negative allowed (Q6)
+    expect(r.balances).toMatchObject({ outing: 0, savings: -410 }); // negative allowed (Q6)
   });
 
   test("medicine spending within the balance is fine; beyond it is red", () => {
     const log = makeLog();
     log.setup(START);
-    log.income(START, 2000); // medicine 120
-    const small = log.spend(START, "medicine", 100);
+    log.income(START, 2000); // medicine 510
+    const small = log.spend(START, "medicine", 500);
     const big = log.spend(START, "medicine", 100);
     const r = replay(log.events, START);
     expect(r.results[small.id]).toEqual({ fromSavings: 0, red: false });
-    expect(r.results[big.id]).toEqual({ fromSavings: 80, red: true });
+    expect(r.results[big.id]).toEqual({ fromSavings: 90, red: true });
   });
 
   test("negative Savings is repaid by later income", () => {
@@ -210,8 +223,8 @@ describe("spending", () => {
     log.setup(START);
     log.withdraw(START, 1000, "made-up reason");
     expect(replay(log.events, START).balances.savings).toBe(-1000);
-    log.income("2026-12-08", 5000); // 125 medicine, 500 food, 1000 outing, 3375 savings
-    expect(replay(log.events, "2026-12-08").balances.savings).toBe(2375);
+    log.income("2026-12-08", 5000); // food 300, then medicine 1410, outing 940, savings 2350
+    expect(replay(log.events, "2026-12-08").balances.savings).toBe(1350);
   });
 
   test("food paid from Savings counts as today's food money", () => {
@@ -221,9 +234,9 @@ describe("spending", () => {
     const income = log.income(START, 2000);
     const r = replay(log.events, START);
     expect(r.results[spend.id]).toEqual({ fromSavings: 300, red: true });
-    expect(r.results[income.id].split).toMatchObject({ medicine: 120, food: 200, outing: 1000, savings: 680 });
+    expect(r.results[income.id].split).toMatchObject({ food: 0, medicine: 600, outing: 400, savings: 1000 });
     expect(r.today.foodShort).toBe(0);
-    expect(r.balances.savings).toBe(380);
+    expect(r.balances.savings).toBe(700);
   });
 
   test("deposits go to Savings and are not income (Q9)", () => {
@@ -256,18 +269,18 @@ describe("safe to spend with history", () => {
     log.boughtMedicine("2026-12-01", 3000);
     const r = replay(log.events, START);
     expect(r.averages.income30).toBe(1600);
-    expect(r.today.medTarget).toBe(100);
-    expect(r.safeToSpend).toBe(500);
+    expect(r.today.medTarget).toBe(0); // medicine already holds more than the monthly cost
+    expect(r.safeToSpend).toBe(300);
 
-    const over = log.spend(START, "food", 600);
+    const over = log.spend(START, "food", 400);
     expect(replay(log.events, START).results[over.id].red).toBe(true);
   });
 
   test("with under 7 days of history only today's food money is safe", () => {
     const log = makeLog();
     log.setup(START);
-    log.income(START, 300); // medicine 120, food 180
-    expect(replay(log.events, START).safeToSpend).toBe(180);
+    log.income(START, 200); // all to food
+    expect(replay(log.events, START).safeToSpend).toBe(200);
   });
 });
 
