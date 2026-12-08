@@ -21,6 +21,7 @@ const IDEAS = [
 const PROBLEMS = {
   passcode: "The chat passcode is wrong. Check it in Settings.",
   busy: "Too many questions for now. Wait a minute and try again.",
+  setup: "The chat is not switched on yet: the server has no chat passcode. Add the settings in Vercel and redeploy.",
   offline: "No internet. Chat needs internet; the rest of the app works without it.",
   resting: "The assistant is resting right now. Your numbers above are always up to date.",
   error: "The assistant is resting right now. Your numbers above are always up to date.",
