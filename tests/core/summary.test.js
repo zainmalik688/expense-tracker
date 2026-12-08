@@ -27,7 +27,7 @@ describe("chat summary (numbers only)", () => {
     expect(Object.keys(s).sort()).toEqual(
       [
         "averages", "balances", "currency", "food", "goals", "medicine", "outing_cap",
-        "red_flags_last_7d", "safe_to_spend_today", "shortfalls", "today", "today_split",
+        "red_flags_last_7d", "safe_to_spend_today", "shortfalls", "split_rule", "today", "today_split", "totals",
       ].sort(),
     );
     expect(Object.keys(s.goals[0]).sort()).toEqual(["amount", "done", "eta_days", "left", "position", "saved"]);
@@ -35,14 +35,20 @@ describe("chat summary (numbers only)", () => {
 
   test("values", () => {
     const s = sample();
-    expect(s.today_split).toEqual({ income_total: 2000, medicine: 120, food: 500, outing: 1000, savings: 380 });
+    expect(s.today_split).toEqual({ income_total: 2000, medicine: 510, food: 300, outing: 340, savings: 850 });
+    expect(s.split_rule).toEqual({ food_first: 300, medicine_pct: 30, outing_pct: 20, savings_pct: 50 });
     expect(s.medicine).toEqual({
-      monthly_cost: 3000, days_to_purchase: 25, daily_target_today: 120, still_needed_this_cycle: 2880, overdue: false,
+      monthly_cost: 3000, days_to_purchase: 25, daily_target_today: 120, still_needed_this_cycle: 2490, overdue: false,
     });
-    expect(s.food).toEqual({ daily_budget: 500, spent_today: 200 });
-    expect(s.balances.savings).toBe(1130); // 380 − 150 + 1000 − 100
+    expect(s.food).toEqual({ daily_budget: 300, spent_today: 200 });
+    expect(s.balances.savings).toBe(1600); // 850 − 150 + 1000 − 100
+    const day = {
+      income: 2000, spent_food: 200, spent_medicine: 0, spent_outing: 0, spent_other: 150,
+      added_to_savings: 1000, taken_from_savings: 100,
+    };
+    expect(s.totals).toEqual({ today: day, last_7d: day, last_30d: day });
     expect(s.averages).toMatchObject({ days_of_data: 0, income_7d: null, income_30d: null });
-    expect(s.goals[0]).toEqual({ position: 1, amount: 20000, saved: 1130, left: 18870, eta_days: null, done: false });
+    expect(s.goals[0]).toEqual({ position: 1, amount: 20000, saved: 1600, left: 18400, eta_days: null, done: false });
     expect(s.red_flags_last_7d).toEqual({ other_spend_total: 150, withdrawals_total: 100 });
   });
 
