@@ -24,3 +24,9 @@ Your answers to the proposal's questions (`PROPOSAL.md` §13). **2026-12-07: the
 ## Changes after a decision
 
 Record any later change here (date, question, old answer, new answer, reason).
+
+| Date | Question | Old answer | New answer | Reason |
+|---|---|---|---|---|
+| 2026-12-08 | Q6: spending more than a bucket holds | Allow negative Savings (red), repaid by later income | The bucket itself goes negative (red); Savings is never used. Entries from before the switch keep the old behaviour | Owner's decision with the new money rules |
+| 2026-12-08 | (new) Where leftover food goes at midnight | Moves to Savings | Stays in Food | Owner's decision with the new money rules |
+| 2026-12-08 | (new) GitHub repository visibility | Private | Public: code only, no keys and no money data | Owner's decision, after the history was checked and commit emails were made private |
