@@ -10,9 +10,9 @@ npm test
 
 | File | Phase | Covers |
 |---|---|---|
-| `tests/core/*.test.js` | (a) ✅ | All money rules, PROPOSAL §10 #1–#28, plus date labels: **133 tests, all passing** (2026-12-07) |
-| `tests/storage/*.test.js` | (b) ✅ | Encryption round trip, wrong PIN, PIN change, key not exportable, nothing readable in IndexedDB, swapped records refused, backup import checks (good file, bad schema, decimals, `__proto__`, over 5 MB, duplicates, future dates, encrypted backups): **37 tests, all passing** (2026-12-07; 3 added in Phase c for goals) |
-| `tests/api/chat.test.js` | (e) | The chat function's checks and fallback |
+| `tests/core/*.test.js` | (a) ✅ | All money rules, PROPOSAL §10 #1–#28, plus date labels, the food-first split and the new money rules: **162 tests, all passing** (2026-12-08) |
+| `tests/storage/*.test.js` | (b) ✅ | Encryption round trip, wrong PIN, PIN change, key not exportable, nothing readable in IndexedDB, swapped records refused, backup import checks (good file, bad schema, decimals, `__proto__`, over 5 MB, duplicates, future dates, encrypted backups, staying unlocked after a refresh: **41 tests, all passing** (2026-12-08) |
+| `tests/api/chat.test.js` | (e) ✅ | The chat function's checks, fallback and settings for reasoning models: **21 tests, all passing** (2026-12-08) |
 
 ## Manual checks on the phone
 
@@ -66,9 +66,19 @@ npm test
 - [ ] The next morning, yesterday's unspent food is still in Food.
 
 ### Phase (e)
+- [x] The live `/api/chat` refuses a request without the passcode with 401, so the Vercel values are set (2026-12-08).
 - [ ] The chat passcode is saved in Settings; Chat shows the sample questions.
 - [ ] Wrong passcode → error message, no AI call.
 - [ ] The 15 test questions (English + Roman Urdu): numbers copied exactly, "I don't have that number" when missing, never advises using medicine money, ignores a prompt-injection attempt.
 - [ ] The request in DevTools contains only `question` and the numbers summary.
 - [ ] Vercel function logs contain no question, summary or reply text.
 - [ ] With a broken key: the friendly fallback message shows.
+
+### Public repository (2026-12-08)
+- [x] No `.env` or local-only file is tracked or was ever committed.
+- [x] No API key (`gsk_`, `AIza`) in any commit.
+- [x] Every commit uses GitHub's private `noreply` email; GitHub blocks pushes that expose the personal one.
+- [x] Dependabot alerts on; the 4 moderate advisories are in build tools only (`npm audit --omit=dev`: 0).
+- [ ] The repository is switched to public.
+- [ ] Secret Protection and Push protection are on (Settings → Advanced Security).
+- [ ] In a private window, the repository shows only the expected files and no personal email.
