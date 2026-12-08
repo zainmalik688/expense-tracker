@@ -19,4 +19,4 @@ export const TYPE_LABELS = {
   goal_bought: "Goal bought",
 };
 
-export const BUCKET_LABELS = { food: "Food", medicine: "Medicine", outing: "Outing", other: "Other" };
+export const BUCKET_LABELS = { food: "Food", medicine: "Medicine", subscription: "Subscription", outing: "Outing", other: "Other" };

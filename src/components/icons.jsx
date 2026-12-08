@@ -9,6 +9,12 @@ const PATHS = {
   ),
   food: <path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M17 3c-2 2-2.5 5-2.5 8h3v10" />,
   outing: <path d="M3 20h18M6 20V10l6-5 6 5v10M10 20v-5h4v5" />,
+  subscription: (
+    <>
+      <rect x="4" y="5" width="16" height="15" rx="2" />
+      <path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4" />
+    </>
+  ),
   savings: <path d="M5 11a7 6 0 0 1 13-2h2v4h-2a7 6 0 0 1-3 3v3h-3v-2h-2v2H7v-3a6 6 0 0 1-2-5z" />,
   goals: (
     <>
@@ -58,6 +64,7 @@ export const TILE = {
   medicine: "bg-plum text-cream",
   food: "bg-terra text-cream",
   outing: "bg-mustard text-ink",
+  subscription: "bg-ink text-cream",
   savings: "bg-forest text-cream",
   goals: "bg-forest text-cream",
 };
