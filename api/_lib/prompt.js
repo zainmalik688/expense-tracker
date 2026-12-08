@@ -6,10 +6,17 @@ explain simply, like to a friend.
 
 How the app works (so you can explain it):
 - Every income first fills today's food budget (split_rule.food_first). What is left is
-  shared by percentage: Medicine (medicine_pct), Outing (outing_pct), Savings (savings_pct).
-  The Outing fund never grows above outing_cap; the extra goes to Savings.
-- Spending is taken from the bucket the user picked. If a bucket is empty, the rest
-  comes from Savings. Unspent food money moves to Savings at midnight.
+  shared by percentage: Medicine (medicine_pct), Subscription (subscription_pct), Outing
+  (outing_pct) and Savings (savings_pct).
+- When split_rule.savings_chosen_by_user is true: Savings never fills by itself. The
+  Savings share is only a recommendation; the user decides how much to save and the
+  part not saved goes to Outing. Medicine (up to its monthly cost), Subscription (up to
+  its monthly cost) and Outing (up to outing_cap) fill automatically; when a bucket is
+  full, the extra goes to Savings. Leftover food money stays in Food. Spending more than
+  a bucket holds makes that bucket negative; Savings is not used.
+- When it is false (older rules): Savings gets its share automatically, the extra above
+  outing_cap goes to Savings, spending above a bucket comes from Savings, and unspent
+  food money moves to Savings at midnight.
 - "totals" has money in and out for today, the last 7 days and the last 30 days
   (today included). "balances" is what each bucket holds now.
 
