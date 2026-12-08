@@ -9,7 +9,22 @@ export const LIMITS = {
   outingCap: [0, 10_00_000],
 };
 
-export const DEFAULT_SETTINGS = { medicineCost: 3_000, purchaseDay: 1, foodBudget: 500, outingCap: 1_000 };
+// How the income left after food is shared (whole percentages that add up to 100).
+export const PCT_KEYS = ["medicinePct", "outingPct", "savingsPct"];
+export const DEFAULT_PCTS = { medicinePct: 30, outingPct: 20, savingsPct: 50 };
+
+export const DEFAULT_SETTINGS = {
+  medicineCost: 3_000,
+  purchaseDay: 1,
+  foodBudget: 300,
+  outingCap: 1_000,
+  ...DEFAULT_PCTS,
+};
+
+// Settings saved before the percentages existed get the default percentages.
+export function withPcts(settings) {
+  return PCT_KEYS.some((key) => key in settings) ? { ...settings } : { ...settings, ...DEFAULT_PCTS };
+}
 
 export const TEXT_MAX = 200; // notes and reasons
 export const BACKDATE_DAYS = 30; // entries can be added up to 30 days back (Q11)
@@ -45,6 +60,13 @@ export function settingsErrors(settings) {
     if (!inRange(settings[key], range)) {
       errors.push(`${key} must be a whole number from ${range[0]} to ${range[1]}.`);
     }
+  }
+  const full = withPcts(settings);
+  for (const key of PCT_KEYS) {
+    if (!inRange(full[key], [0, 100])) errors.push(`${key} must be a whole number from 0 to 100.`);
+  }
+  if (errors.length === 0 && PCT_KEYS.reduce((sum, key) => sum + full[key], 0) !== 100) {
+    errors.push("The three percentages must add up to 100.");
   }
   return errors;
 }
