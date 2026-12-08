@@ -68,10 +68,26 @@ export function AppProvider({ children }) {
   const keyRef = useRef(null);
   const today = useToday();
 
+  // On start: no vault → setup. A saved session that has not run out → unlocked
+  // without the PIN (a refresh is not a lock). Anything else → the PIN screen.
   useEffect(() => {
-    store
-      .getVault()
-      .then((vault) => setStatus(vault ? "locked" : "setup"))
+    async function start() {
+      const vault = await store.getVault();
+      if (!vault) return "setup";
+      try {
+        const key = await store.loadSession(Date.now());
+        if (!key) return "locked";
+        const loaded = await store.loadAll(key);
+        keyRef.current = key;
+        setData(loaded);
+        return "unlocked";
+      } catch {
+        await store.clearSession().catch(() => {});
+        return "locked";
+      }
+    }
+    start()
+      .then(setStatus)
       .catch(() => setStatus("setup"));
   }, []);
 
@@ -86,29 +102,44 @@ export function AppProvider({ children }) {
 
   const lock = useCallback(() => {
     keyRef.current = null;
+    store.clearSession().catch(() => {});
     setData(null);
     setStatus((s) => (s === "unlocked" ? "locked" : s));
   }, []);
 
-  // Auto-lock after the chosen time in the background.
+  // Auto-lock after the chosen time in the background. While the app is open the
+  // saved session is renewed every 15 s, so a refresh keeps it unlocked; once the app
+  // is hidden or closed, the session runs out after the auto-lock time.
   const autoLockSeconds = data?.prefs.autoLockSeconds;
   useEffect(() => {
     if (status !== "unlocked" || !autoLockSeconds) return undefined;
+    const limit = autoLockSeconds * 1000;
+    const key = keyRef.current;
+    const renew = (from) => {
+      if (keyRef.current === key) store.saveSession(key, from + limit).catch(() => {});
+    };
     let hiddenAt = null;
     let timer = null;
     const onChange = () => {
       if (document.hidden) {
         hiddenAt = Date.now();
-        timer = setTimeout(lock, autoLockSeconds * 1000);
+        renew(hiddenAt);
+        timer = setTimeout(lock, limit);
       } else {
         clearTimeout(timer);
-        if (hiddenAt !== null && Date.now() - hiddenAt >= autoLockSeconds * 1000) lock();
+        if (hiddenAt !== null && Date.now() - hiddenAt >= limit) lock();
+        else renew(Date.now());
         hiddenAt = null;
       }
     };
+    renew(Date.now());
+    const heartbeat = setInterval(() => {
+      if (!document.hidden) renew(Date.now());
+    }, 15_000);
     document.addEventListener("visibilitychange", onChange);
     return () => {
       clearTimeout(timer);
+      clearInterval(heartbeat);
       document.removeEventListener("visibilitychange", onChange);
     };
   }, [status, autoLockSeconds, lock]);
@@ -235,7 +266,8 @@ export function AppProvider({ children }) {
 
   // Replaces everything with a checked backup (see storage/backup.js).
   async function replaceData(imported) {
-    const next = { ...imported, prefs: { ...imported.prefs } };
+    // A backup never holds the chat passcode, so the one on this phone is kept.
+    const next = { ...imported, prefs: { ...imported.prefs, chatPasscode: data.prefs.chatPasscode } };
     await store.replaceAll(keyRef.current, next);
     setData(next);
   }
