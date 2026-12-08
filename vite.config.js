@@ -59,6 +59,6 @@ export default defineConfig({
     environment: "node",
     // tests/api (Phase e) is still a placeholder with no tests, which Vitest treats
     // as a failure. Add it here when it is written.
-    include: ["tests/core/**/*.test.js", "tests/storage/**/*.test.js"],
+    include: ["tests/core/**/*.test.js", "tests/storage/**/*.test.js", "tests/api/**/*.test.js"],
   },
 });
