@@ -22,6 +22,18 @@ describe("settings", () => {
   ])("rejects %j", (change) => {
     expect(settingsErrors({ ...DEFAULT_SETTINGS, ...change })).toHaveLength(1);
   });
+  test("the percentages must be whole numbers from 0 to 100 that add up to 100", () => {
+    expect(settingsErrors({ ...DEFAULT_SETTINGS, medicinePct: 0, outingPct: 0, savingsPct: 100 })).toEqual([]);
+    expect(settingsErrors({ ...DEFAULT_SETTINGS, savingsPct: 51 })).toEqual(["The three percentages must add up to 100."]);
+    expect(settingsErrors({ ...DEFAULT_SETTINGS, medicinePct: -10, savingsPct: 90 })).toHaveLength(1);
+    expect(settingsErrors({ ...DEFAULT_SETTINGS, medicinePct: 30.5, savingsPct: 49.5 })).toHaveLength(2);
+  });
+  test("settings saved before the percentages existed are still valid; half-filled ones are not", () => {
+    const { medicinePct, outingPct, savingsPct, ...old } = DEFAULT_SETTINGS;
+    expect(settingsErrors(old)).toEqual([]);
+    expect(settingsErrors({ ...old, medicinePct })).toHaveLength(2);
+    expect(outingPct + savingsPct + medicinePct).toBe(100);
+  });
 });
 
 describe("events", () => {
