@@ -19,6 +19,10 @@ const settings = z.strictObject({
   purchaseDay: range(LIMITS.purchaseDay),
   foodBudget: range(LIMITS.foodBudget),
   outingCap: range(LIMITS.outingCap),
+  // Optional: settings saved before 2026-12-08 have no percentages.
+  medicinePct: range([0, 100]).optional(),
+  outingPct: range([0, 100]).optional(),
+  savingsPct: range([0, 100]).optional(),
 });
 
 const base = { id, seq: z.int().min(0), date, at: time, editedAt: time.optional() };
