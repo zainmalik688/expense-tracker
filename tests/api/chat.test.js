@@ -112,6 +112,16 @@ describe("providers", () => {
     expect(JSON.parse(init.body).model).toBe("fake-groq-model");
   });
 
+  test("gpt-oss models get a larger cap and brief thinking; other models do not", async () => {
+    fetchMock.mockImplementation(async () => groqOk("ok"));
+    await handleChat(request(good()), { ...ENV, GROQ_MODEL: "openai/gpt-oss-20b" });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ reasoning_effort: "low", max_tokens: 1000 });
+    await handleChat(request(good()), ENV);
+    const plain = JSON.parse(fetchMock.mock.calls[1][1].body);
+    expect(plain.max_tokens).toBe(300);
+    expect(plain).not.toHaveProperty("reasoning_effort");
+  });
+
   test("Gemini first when AI_PRIMARY=gemini", async () => {
     fetchMock.mockResolvedValueOnce(geminiOk("hello"));
     const res = await handleChat(request(good()), { ...ENV, AI_PRIMARY: "gemini" });
