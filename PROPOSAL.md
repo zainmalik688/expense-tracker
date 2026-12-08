@@ -60,7 +60,7 @@ On first launch you set:
 |---|---|---|
 | Monthly medicine cost | Rs 3,000 | 0 – 10,00,000 |
 | Medicine purchase day | 1st | 1 – 31 (see edge case E7 for short months) |
-| Daily food budget | Rs 500 | 0 – 1,00,000 |
+| Daily food budget | Rs 300 (changed from Rs 500 on 2026-12-08) | 0 – 1,00,000 |
 | Outing fund size (cap) | Rs 1,000 | 0 – 10,00,000, editable later |
 | PIN | (none) | 4 digits (6 digits recommended, see §5.4 and Q2) |
 | AI chat passcode | (none) | optional; only needed for the chat (§5.7) |
@@ -74,7 +74,7 @@ You can change every setting later. A change takes effect **from today forward**
 - **Outing Fund:** gets its percentage, but never goes above the cap from income; the extra goes to Savings.
 - **Savings:** its percentage plus whatever remains. Savings count towards goals.
 
-**Rule for each income entry (user decision 2026-12-08, replaces the old order "medicine share → food → outing top-up → savings"):** food first (up to today's daily food budget), then what is left is shared by percentage between Medicine, Outing and Savings. The percentages are set in Settings (default 30 / 20 / 50) and always add up to 100.
+**PERMANENT rule for each income entry (user decision 2026-12-08, replaces the old order "medicine share → food → outing top-up → savings"; never change this order):** food first (up to today's daily food budget), then what is left is shared by percentage between Medicine, Outing and Savings. The percentages are set in Settings (default 30 / 20 / 50) and always add up to 100. The food amount (default Rs 300) is never fixed in code: you can change it any time in Settings → "Daily food budget".
 
 ### 2.4 Manual entries
 
@@ -267,16 +267,16 @@ ETA_i      = ceil((before_i + a_i − S) / avgDailySavings) days   (only when th
 
 ### 3.12 Worked examples
 
-Settings: medicine Rs 3,000, purchase day 1st, food Rs 500, outing cap Rs 1,000. Today is **7 Dec 2026**. The next purchase date is **1 Jan 2027**, so `daysLeft = 25`.
+Updated 2026-12-08 for the permanent rule (food first, then Medicine 30 / Outing 20 / Savings 50). Settings: medicine Rs 3,000, purchase day 1st, food Rs 300, outing cap Rs 1,000. Today is **7 Dec 2026**. The next purchase date is **1 Jan 2027**, so `daysLeft = 25` (medicine needed per day: ceil(3,000/25) = 120, shown as information only).
 
 | # | Situation | Calculation | Split |
 |---|---|---|---|
-| 1 | Normal day: medicine balance 0, outing 600, income **2,000** | target ceil(3,000/25) = 120 | Med **120**, Food **500**, Outing **400**, Savings **980** |
-| 2 | Low income **400** | 120, then 280 | Med 120, Food 280, Outing 0, Savings 0. **Red: "Food is Rs 220 short today"** |
-| 3 | Very low income **80** | 80 of 120 | Med 80. **Red: "Medicine is Rs 40 short, Food is Rs 500 short"**. Tomorrow: Rs 122 (Option A) |
-| 4 | Two entries: **300** at 10 am, **1,500** at 6 pm | 1st: 120 + 180. 2nd: med full, food 320, outing 400 | 1st: Med 120, Food 180. 2nd: Food 320, Outing 400, Savings 780 |
-| 5 | Outing already full (1,000), income 2,000 | outing top-up 0 | Med 120, Food 500, Outing 0, Savings 1,380 |
-| 6 | Zero-income day, 30-day avg 1,600, savings 5,000, nothing spent | support = min(1,600 − 120, 5,000) = 1,480 | safe = min(500, 0 + 1,480) = **Rs 500** |
+| 1 | Normal day: outing 600, income **2,000** | food 300, rest 1,700 | Food **300**, Med **510**, Outing **340**, Savings **850** |
+| 2 | Low income **400** | food 300, rest 100 | Food 300, Med 30, Outing 20, Savings 50 |
+| 3 | Very low income **80** | all to food | Food 80, others 0. **Red: "Food is Rs 220 short today"** |
+| 4 | Two entries: **300** at 10 am, **1,500** at 6 pm | 1st: food full. 2nd: food 0, rest 1,500 | 1st: Food 300. 2nd: Med 450, Outing 300, Savings 750 |
+| 5 | Outing already full (1,000), income 2,000 | food 300, outing share 340 goes to Savings | Food 300, Med 510, Outing 0, Savings 1,190 |
+| 6 | Zero-income day, 30-day avg 1,600, savings 5,000, nothing spent | support = min(1,600 − 120, 5,000) = 1,480 | safe = min(300, 0 + 1,480) = **Rs 300** |
 | 7 | Zero-income day, 30-day avg 400 | support = 280 | safe = **Rs 280** |
 | 8 | Midnight with Rs 150 food unspent | sweep | "Leftover food → Savings Rs 150" |
 | 9 | Purchase day 1 Jan, medicine balance 2,880 | daysLeft max(1, 0) = 1, target 120 | Then "Bought medicine Rs 3,100": balance 3,000 − 3,100 → Rs 100 from Savings (red). Next P = 1 Feb |
@@ -285,8 +285,8 @@ Settings: medicine Rs 3,000, purchase day 1st, food Rs 500, outing cap Rs 1,000.
 ### 3.13 Edge cases (each becomes a unit test)
 
 - E1. Zero income on a day: nothing allocated; the day still closes at midnight.
-- E2. Income of exactly the medicine target: food gets 0 and shows a food shortfall.
-- E3. Multiple entries after all targets are full: everything goes to Savings.
+- E2. Income smaller than the food budget left today: all of it goes to food, the others get 0, and a food shortfall is shown (rule changed 2026-12-08).
+- E3. Entries after today's food is full: the whole amount is split by percentage; any outing share above the cap goes to Savings.
 - E4. Monthly medicine cost is 0: target 0 every day.
 - E5. Medicine balance already ≥ cost: target 0; nothing extra is collected.
 - E6. Purchase day today and the medicine not bought: everything missing is due today.
