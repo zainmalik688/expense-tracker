@@ -1,6 +1,6 @@
 // First launch: money settings, then a 6-digit PIN (entered twice).
 import { useState } from "react";
-import { DEFAULT_SETTINGS, LIMITS } from "../core/validate.js";
+import { DEFAULT_SETTINGS, LIMITS, NEW_RULE_DEFAULTS, SUB_LIMITS, usesNewRules } from "../core/validate.js";
 import { formatPKR } from "../core/money.js";
 import PinPad from "../components/PinPad.jsx";
 import AmountInput from "../components/AmountInput.jsx";
@@ -15,6 +15,24 @@ export function parseSetting(text, [min, max]) {
   return { ok: true, value };
 }
 
+function DaySelect({ id, text, value, onChange }) {
+  return (
+    <div>
+      <label htmlFor={id} className={label}>
+        {text}
+      </label>
+      <select id={id} className={input} value={value} onChange={(e) => onChange(e.target.value)}>
+        {Array.from({ length: 31 }, (_, i) => (
+          <option key={i + 1} value={String(i + 1)}>
+            {i + 1}
+            {i + 1 > 28 ? " (last day in shorter months)" : ""}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 export function SettingsFields({ values, setValues, errors }) {
   const field = (key, text) => (
     <AmountInput
@@ -27,34 +45,30 @@ export function SettingsFields({ values, setValues, errors }) {
   );
   return (
     <div className="space-y-4">
-      {field("medicineCost", "Monthly medicine cost")}
-      <div>
-        <label htmlFor="setting-purchaseDay" className={label}>
-          Medicine purchase day (each month)
-        </label>
-        <select
-          id="setting-purchaseDay"
-          className={input}
-          value={values.purchaseDay}
-          onChange={(e) => setValues({ ...values, purchaseDay: e.target.value })}
-        >
-          {Array.from({ length: 31 }, (_, i) => (
-            <option key={i + 1} value={String(i + 1)}>
-              {i + 1}
-              {i + 1 > 28 ? " (last day in shorter months)" : ""}
-            </option>
-          ))}
-        </select>
-      </div>
+      {field("medicineCost", "Monthly medicine cost (Medicine is full at this amount)")}
+      <DaySelect
+        id="setting-purchaseDay"
+        text="Medicine purchase day (each month)"
+        value={values.purchaseDay}
+        onChange={(v) => setValues({ ...values, purchaseDay: v })}
+      />
+      {field("subscriptionCost", "Monthly subscription cost (Subscription is full at this amount)")}
+      <DaySelect
+        id="setting-subscriptionDay"
+        text="Subscription payment day (each month)"
+        value={values.subscriptionDay}
+        onChange={(v) => setValues({ ...values, subscriptionDay: v })}
+      />
       {field("foodBudget", "Daily food budget (taken first from every income)")}
       <PercentFields values={values} setValues={setValues} errors={errors} />
-      {field("outingCap", "Outing fund size (cap)")}
+      {field("outingCap", "Outing fund size (Outing is full at this amount)")}
     </div>
   );
 }
 
-// Medicine and Outing are typed in; Savings gets whatever is left, so the three
-// always add up to 100.
+// Medicine, Subscription and Outing are typed in; Savings gets whatever is left, so
+// the four always add up to 100. Savings is only a recommendation: on each income the
+// person chooses how much to put in Savings.
 function PercentFields({ values, setValues, errors }) {
   const savings = savingsPct(values);
   const pctField = (key, text) => (
@@ -81,46 +95,59 @@ function PercentFields({ values, setValues, errors }) {
   return (
     <div className={`${card} space-y-3`}>
       <p className="font-semibold">After food, how should the rest be shared?</p>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-3">
         {pctField("medicinePct", "Medicine")}
+        {pctField("subscriptionPct", "Subscription")}
         {pctField("outingPct", "Outing")}
       </div>
       <p className={savings === null ? "text-sm text-danger" : "text-sm text-muted"}>
-        {savings === null ? "Medicine and Outing together can be at most 100%." : `Savings gets the rest: ${savings}%`}
+        {savings === null
+          ? TOO_MUCH
+          : `Recommended for Savings: the rest, ${savings}%. You choose how much to save each time.`}
       </p>
+      <p className="text-sm text-muted">When Medicine, Subscription or Outing is full, its extra goes to Savings.</p>
     </div>
   );
 }
 
-// Savings % from the typed Medicine and Outing %, or null if they are not valid.
+const TYPED_PCTS = ["medicinePct", "subscriptionPct", "outingPct"];
+const TOO_MUCH = "Medicine, Subscription and Outing together can be at most 100%.";
+
+// Savings % from the typed percentages, or null if they are not valid.
 function savingsPct(values) {
-  const med = parseSetting(values.medicinePct, [0, 100]);
-  const out = parseSetting(values.outingPct, [0, 100]);
-  if (!med.ok || !out.ok || med.value + out.value > 100) return null;
-  return 100 - med.value - out.value;
+  let total = 0;
+  for (const key of TYPED_PCTS) {
+    const result = parseSetting(values[key], [0, 100]);
+    if (!result.ok) return null;
+    total += result.value;
+  }
+  return total > 100 ? null : 100 - total;
 }
 
+// Old-rule settings have no subscription yet: the form starts from the new defaults,
+// and saving it switches the new rules on from that moment.
 export function toTextValues(settings) {
-  return Object.fromEntries(Object.entries(settings).map(([k, v]) => [k, String(v)]));
+  const full = usesNewRules(settings) ? settings : { ...settings, ...NEW_RULE_DEFAULTS };
+  return Object.fromEntries(Object.entries(full).map(([k, v]) => [k, String(v)]));
 }
 
 // Returns { settings } or { errors }.
 export function readSettings(values) {
   const settings = {};
   const errors = {};
-  for (const key of Object.keys(LIMITS)) {
-    const result = parseSetting(values[key], LIMITS[key]);
+  for (const [key, range] of Object.entries({ ...LIMITS, ...SUB_LIMITS })) {
+    const result = parseSetting(values[key], range);
     if (result.ok) settings[key] = result.value;
     else errors[key] = result.error;
   }
-  for (const key of ["medicinePct", "outingPct"]) {
+  for (const key of TYPED_PCTS) {
     const result = parseSetting(values[key], [0, 100]);
     if (result.ok) settings[key] = result.value;
     else errors[key] = "Use a whole number from 0 to 100.";
   }
-  if (!errors.medicinePct && !errors.outingPct) {
+  if (TYPED_PCTS.every((key) => !errors[key])) {
     const savings = savingsPct(values);
-    if (savings === null) errors.outingPct = "Medicine and Outing together can be at most 100%.";
+    if (savings === null) errors.outingPct = TOO_MUCH;
     else settings.savingsPct = savings;
   }
   return Object.keys(errors).length > 0 ? { errors } : { settings };

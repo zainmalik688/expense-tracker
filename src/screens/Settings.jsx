@@ -23,6 +23,7 @@ function Section({ title, children }) {
 
 function MoneySettings() {
   const { view, changeSettings } = useApp();
+  const wasNew = view.newRules;
   const [values, setValues] = useState(toTextValues(view.settings));
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
@@ -33,7 +34,12 @@ function MoneySettings() {
     setErrors(result.errors ?? {});
     if (!result.settings) return;
     const saved = await changeSettings(result.settings);
-    setMessage(saved.ok ? "Saved. The new values apply from today; past days keep the old ones." : saved.error);
+    if (!saved.ok) return setMessage(saved.error);
+    setMessage(
+      wasNew
+        ? "Saved. The new values apply from now; past entries keep the old ones."
+        : "Saved. The new money rules are on from now; past entries keep their old split.",
+    );
   }
 
   return (
