@@ -18,9 +18,10 @@ Labels used: **Done + tested** · **Done, not tested** · **Placeholder** (file 
 | (d) | PWA + Vercel deploy | **Done + tested**: deployed; live headers and offline check in headless Chrome; installed on the phone and works offline (2026-12-07) |
 | — | Food first + % split, "I spent money", bucket pages, stay unlocked after refresh | **Done + tested** (tests + browser); phone not yet |
 | — | New money rules: Subscription bucket, Savings chosen by the user, full buckets overflow to Savings | **Done + tested** (18 new tests, mutation check 7/7; browser-checked); phone not yet |
-| (e) | Chatbot + serverless function | **Done + tested on the PC**: 21 API tests (mutation check 4/4), Chat screen browser-checked, real Groq and Gemini answers checked with made-up numbers; not yet on Vercel or the phone |
+| (e) | Chatbot + serverless function | **Done + tested on the PC**: 21 API tests (mutation check 4/4), Chat screen browser-checked, real Groq and Gemini answers checked with made-up numbers; **live on Vercel** (passcode required, checked 2026-12-08); phone not yet |
+| — | Public GitHub repository | Prepared: history checked, commit emails made private (2026-12-08); switching to public is the owner's step |
 
-Deployed: the app on Vercel Hobby (a `vercel.app` address; the address is kept out of this report). The 2026-12-08 work is not deployed yet.
+Deployed: the app on Vercel Hobby (a `vercel.app` address; the address is kept out of this report). The 2026-12-08 work is deployed (checked on the live site on 2026-12-08).
 
 ---
 
@@ -280,6 +281,24 @@ The user asked to make this a permanent rule: every income first gives Rs 300 to
 
 **Note for the phone:** data saved before this change keeps its old food budget (for example Rs 500) until it is changed in Settings → "Daily food budget".
 
+### 2026-12-08: Deployed, and the repository prepared to go public
+
+**Live check:** after the push, Vercel deployed the new money rules. The app served by the live site contains the new texts ("Recommended for Savings", "goal completed"), and `/api/chat` without a passcode answers **401**, which means the AI values are now set in Vercel. 224 tests pass (162 core, 41 storage, 21 API).
+
+**Checks before making the GitHub repository public** (the owner's request), over the whole history:
+
+| Check | Result |
+|---|---|
+| Secret or local-only files tracked or ever committed (`.env`, local notes) | None. Only `.env.example`, which holds no values |
+| API keys in any commit (`gsk_`, `AIza`) | None |
+| Commit author emails | Every commit used a personal email. Replaced in all 139 commits with GitHub's private `noreply` address (`git filter-branch`, then a force push); new commits use it too. GitHub now blocks pushes that would expose the personal email |
+| Contributors shown on GitHub | One (the owner) |
+| Dependabot | 4 moderate advisories, all in build tools (`glob`, `minimatch` used by `vite-plugin-pwa` while building). `npm audit --omit=dev` finds 0 in the app itself. Not fixed: the offered fix would downgrade the PWA plugin to an older major version |
+
+GitHub settings turned on: dependency graph, Dependabot alerts, Dependabot security updates. Secret Protection and Push protection only appear for public repositories on a free account, so they are turned on after the switch.
+
+**Not done yet (owner's steps):** switching the repository to public; Secret Protection and Push protection; a look at the repository in a private window. There is no licence file, so the code can be read but all rights stay with the owner.
+
 ---
 
 ## 3. Difficulties faced (problem, cause, fix)
@@ -325,6 +344,8 @@ The user asked to make this a permanent rule: every income first gives Rs 300 to
 | 37 | 2026-12-08 | On the phone the chat only said "The assistant is resting" | The live server answered 503 `not_configured`: the chat passcode is not set in Vercel yet (checked with a request that sent no data). The app showed the same text for every error | The chat now says plainly when the server is not set up (`setup` message). The Vercel settings are still for the user to add |
 | 38 | 2026-12-08 | Changing the default settings would have broken the old-rule tests | The test helper built events from the app's defaults, which now use the new rules | The helper uses a fixed old-rule settings object, and the new rules have their own test file |
 | 39 | 2026-12-08 | The browser check first showed a blank page | An old preview server was still running with the old build, and old test tabs kept the test database open, so clearing it hung | Stopped the old server, closed the old tabs, started again |
+| 40 | 2026-12-08 | Every commit showed a personal email, which a public repository would expose | Git stores the author's email in each commit | All 139 commits rewritten with GitHub's private `noreply` address, and GitHub set to block pushes that expose the email |
+| 41 | 2026-12-08 | The first two rewrites stored the placeholder words `NOREPLY` and `ADDRESS` as the email | The instructions used placeholder words that had to be replaced by hand, and they were typed as written | A command now looks up the private address by itself; the third rewrite was checked (one address only) before the push |
 
 ---
 
@@ -335,5 +356,7 @@ The user asked to make this a permanent rule: every income first gives Rs 300 to
 - The chat rate limit is approximate on serverless.
 - The wait after wrong PINs is kept in the browser's local storage, so clearing it resets the wait. It only slows someone tapping on the screen.
 - Until the auto-lock time has passed, someone holding the phone can open the app without the PIN (the user chose this to avoid the PIN on every refresh).
+- The source code is public (once the owner switches it). It holds no keys and no money data; the data stays on the phone.
+- Copies of the commits from before the email fix may stay on GitHub's servers for a while, reachable only by their exact commit ID. They were never public.
 - Medicine gets a percentage, so it can fall behind the monthly cost; the app shows how much per day is needed but does not force it.
 - Auto-lock relies on the browser telling the app it went to the background; a timer cannot run while Chrome is fully suspended, so the lock is applied when the app comes back.
