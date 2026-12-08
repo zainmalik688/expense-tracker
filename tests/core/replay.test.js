@@ -20,7 +20,7 @@ describe("normal days", () => {
     const r = replay(log.events, START);
     expect(r.nextPurchase).toBe("2027-01-01");
     expect(r.today.medTarget).toBe(120);
-    expect(r.balances).toEqual({ medicine: 0, food: 0, outing: 0, savings: 0 });
+    expect(r.balances).toEqual({ medicine: 0, food: 0, subscription: 0, outing: 0, savings: 0 });
   });
 
   test("one income: food first, then 30/20/50 of the rest", () => {
@@ -29,7 +29,7 @@ describe("normal days", () => {
     const e = log.income(START, 2000);
     const r = replay(log.events, START);
     expect(r.results[e.id].split).toMatchObject({ medicine: 510, food: 300, outing: 340, savings: 850 });
-    expect(r.balances).toEqual({ medicine: 510, food: 300, outing: 340, savings: 850 });
+    expect(r.balances).toEqual({ medicine: 510, food: 300, subscription: 0, outing: 340, savings: 850 });
     expect(r.results[e.id].red).toBe(false);
   });
 

@@ -1,5 +1,9 @@
 // Builds made-up events for the tests. All values are fake.
-import { DEFAULT_SETTINGS } from "../../src/core/validate.js";
+import { DEFAULT_PCTS } from "../../src/core/validate.js";
+
+// The OLD rules (before 2026-12-08): no subscription, Savings filled automatically.
+// Most replay tests keep checking these, because past days still use them.
+export const OLD_SETTINGS = { medicineCost: 3_000, purchaseDay: 1, foodBudget: 300, outingCap: 1_000, ...DEFAULT_PCTS };
 
 export function makeLog() {
   let seq = 0;
@@ -14,9 +18,9 @@ export function makeLog() {
 
   return {
     events,
-    setup: (date, settings = {}) => add("setup", date, { settings: { ...DEFAULT_SETTINGS, ...settings } }),
-    settings: (date, settings) => add("settings", date, { settings: { ...DEFAULT_SETTINGS, ...settings } }),
-    income: (date, amount) => add("income", date, { amount }),
+    setup: (date, settings = {}) => add("setup", date, { settings: { ...OLD_SETTINGS, ...settings } }),
+    settings: (date, settings) => add("settings", date, { settings: { ...OLD_SETTINGS, ...settings } }),
+    income: (date, amount, toSavings) => add("income", date, { amount, ...(toSavings === undefined ? {} : { toSavings }) }),
     spend: (date, bucket, amount, note) => add("spend", date, { bucket, amount, ...(note ? { note } : {}) }),
     deposit: (date, amount, note) => add("deposit", date, { amount, ...(note ? { note } : {}) }),
     withdraw: (date, amount, reason) => add("withdrawal", date, { amount, reason }),
