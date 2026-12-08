@@ -8,27 +8,18 @@ import History from "./screens/History.jsx";
 import EditEntry from "./screens/EditEntry.jsx";
 import Settings from "./screens/Settings.jsx";
 import Goals from "./screens/Goals.jsx";
+import Bucket from "./screens/Bucket.jsx";
+import Chat from "./screens/Chat.jsx";
 import Celebration from "./components/Celebration.jsx";
 import { goalsToCelebrate } from "./core/goals.js";
 import BottomNav from "./components/BottomNav.jsx";
 import { card } from "./components/ui.js";
 
-function Planned({ title, phase, text }) {
-  return (
-    <div className="space-y-4">
-      <h1 className="text-[26px] font-extrabold tracking-tight">{title}</h1>
-      <div className={`${card} text-muted`}>
-        <p className="font-semibold text-ink">Coming in Phase ({phase})</p>
-        <p className="text-sm">{text}</p>
-      </div>
-    </div>
-  );
-}
-
 export default function App() {
   const app = useApp();
   const [tab, setTab] = useState("Today");
   const [editingId, setEditingId] = useState(null);
+  const [bucket, setBucket] = useState(null); // an open bucket page, or null
 
   // Encryption only works on a secure address (https, or localhost). Without it the
   // app must not run at all, rather than fail at setup or store anything readable.
@@ -64,14 +55,18 @@ export default function App() {
     screen = <div className={`${card} text-danger`}>{app.view.error}</div>;
   } else if (editingId) {
     screen = <EditEntry id={editingId} onDone={() => setEditingId(null)} />;
+  } else if (tab === "Today" && bucket) {
+    screen = <Bucket bucketKey={bucket} onBack={() => setBucket(null)} onEdit={setEditingId} />;
   } else if (tab === "Today") {
-    screen = <Today onOpenSettings={() => setTab("Settings")} onOpenGoals={() => setTab("Goals")} />;
+    screen = (
+      <Today onOpenSettings={() => setTab("Settings")} onOpenGoals={() => setTab("Goals")} onOpenBucket={setBucket} />
+    );
   } else if (tab === "History") {
     screen = <History onEdit={setEditingId} />;
   } else if (tab === "Goals") {
     screen = <Goals />;
   } else if (tab === "Chat") {
-    screen = <Planned title="Chat" phase="e" text="A small assistant that explains your numbers." />;
+    screen = <Chat onOpenSettings={() => setTab("Settings")} />;
   } else {
     screen = <Settings />;
   }
@@ -86,6 +81,7 @@ export default function App() {
         tab={tab}
         onChange={(name) => {
           setEditingId(null);
+          setBucket(null);
           setTab(name);
         }}
       />
