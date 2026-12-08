@@ -6,7 +6,7 @@ import { allocateIncome } from "./allocate.js";
 import { dailyTarget } from "./medicine.js";
 import { averages } from "./averages.js";
 import { safeToSpend } from "./safeToSpend.js";
-import { eventErrors } from "./validate.js";
+import { eventErrors, withPcts } from "./validate.js";
 
 function compareEvents(a, b) {
   if (a.date !== b.date) return a.date < b.date ? -1 : 1;
@@ -27,7 +27,7 @@ export function replay(events, today) {
   }
 
   const setup = sorted[0];
-  let settings = { ...setup.settings };
+  let settings = withPcts(setup.settings);
   // The first cycle ends at the first purchase date after setup.
   let nextPurchase = firstPurchaseAfter(setup.date, settings.purchaseDay);
   const balances = { medicine: 0, food: 0, outing: 0, savings: 0 };
@@ -48,6 +48,8 @@ export function replay(events, today) {
       savingsOut: 0,
       otherSpend: 0,
       withdrawals: 0,
+      deposits: 0,
+      spent: { food: 0, medicine: 0, outing: 0, other: 0 }, // what was spent from each bucket
       leftoverFood: 0,
     };
     days.push(day);
@@ -110,6 +112,8 @@ export function replay(events, today) {
           foodAllocated: day.foodAllocated,
           outingCap: settings.outingCap,
           outingBalance: balances.outing,
+          medicinePct: settings.medicinePct,
+          outingPct: settings.outingPct,
         });
         balances.medicine += split.medicine;
         balances.food += split.food;
@@ -119,9 +123,10 @@ export function replay(events, today) {
         day.foodAllocated += split.food;
         day.income += amount;
         for (const bucket of ["medicine", "food", "outing", "savings"]) day.split[bucket] += split[bucket];
-        return { split, red: split.medShort > 0 || split.foodShort > 0 };
+        return { split, red: split.foodShort > 0 }; // medicine is shared by %, not guaranteed
       }
       case "spend": {
+        day.spent[event.bucket] += amount;
         if (event.bucket === "other") {
           takeFromSavings(amount);
           day.otherSpend += amount;
@@ -141,6 +146,7 @@ export function replay(events, today) {
       }
       case "deposit":
         addToSavings(amount); // a deposit is not income (Q9)
+        day.deposits += amount;
         return { red: false };
       case "withdrawal":
         takeFromSavings(amount);
@@ -152,6 +158,7 @@ export function replay(events, today) {
         balances.savings -= amount;
         return { fromSavings: amount, red: false };
       case "medicine_bought": {
+        day.spent.medicine += amount;
         const fromSavings = spendFrom("medicine", amount);
         nextPurchase = firstPurchaseAfter(event.date, settings.purchaseDay);
         day.medTarget = day.medAllocated; // the new cycle starts tomorrow (Q5)
@@ -159,7 +166,7 @@ export function replay(events, today) {
       }
       case "settings": {
         const oldDay = settings.purchaseDay;
-        settings = { ...event.settings }; // food budget and outing cap apply at once
+        settings = withPcts(event.settings); // food budget, outing cap and % apply at once
         if (settings.purchaseDay !== oldDay) {
           // Today's medicine target is already fixed; the new date counts from tomorrow.
           nextPurchase = firstPurchaseOnOrAfter(addDays(event.date, 1), settings.purchaseDay);
