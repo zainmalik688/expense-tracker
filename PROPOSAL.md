@@ -1,6 +1,6 @@
 # Personal Expense Tracker (PWA): Project Proposal
 
-**Status:** draft for review. No app code is written yet. Coding starts at Phase (a), and only after you answer the questions in §13.
+**Status:** approved (2026-12-07). Phases (a)–(d) are built and deployed; Phase (e), the AI chat, is live (see `docs/PROGRESS-REPORT.md`). The money rules were changed on 2026-12-08: food first, a Subscription bucket, and Savings chosen by you (§2.3, §3.4).
 **Working name:** Expense Tracker. You can rename it later.
 **Prepared:** 2026-12-07.
 
@@ -15,6 +15,8 @@ This is a small, private money app for one person. It runs on an Android phone. 
 3. **Outing Fund**: a small fund for going out, capped at a fixed size.
 4. **Savings**: everything left over. It moves you towards your savings goals.
 
+**Changed on 2026-12-08:** there are now five buckets. Food comes first (default Rs 300), then Medicine, a new **Subscription** bucket and Outing get their shares, and the app only *recommends* a Savings amount: you type how much you really save. See §2.3 and §3.4.
+
 The app shows you how much is safe to spend today, keeps a history you can edit, tracks savings goals in order, and has a simple AI chat that explains your numbers in English or Roman Urdu.
 
 It is a **Progressive Web App (PWA)**. You open a website once, tap "Add to Home screen", and from then on it behaves like an app and **works offline**. Your data lives **on your phone**, not on a server. The app keeps working when your laptop is off, because the app files are hosted on Vercel (free) and the data is on the phone.
@@ -25,7 +27,7 @@ One user: a CS/AI student in Pakistan, working alone, with an Android phone (Chr
 
 ### 1.2 Goals
 
-- G1. Turn each day's income into a clear split, in a fixed priority, so medicine money is always protected.
+- G1. Turn each day's income into a clear split, in a fixed priority, so medicine money is always protected. (Since 2026-12-08 food comes first and medicine gets a share, so it is no longer guaranteed; the owner accepted this.)
 - G2. Show one honest number for "safe to spend today".
 - G3. Track unlimited savings goals in order, with a progress bar and an estimated finish date.
 - G4. Give short, direct advice through an AI chat that only repeats numbers the app has computed.
@@ -434,7 +436,7 @@ X-Robots-Tag: noindex, nofollow
 | T4. AI quota abuse | Someone calls `/api/chat` to use up your free quota | Passcode header (constant-time check), rate limits, body size limit, strict schema | A determined attacker who learns the passcode could use up the quota. With no card there is **no bill**; the chat just stops until the reset. |
 | T5. Malicious import file | A crafted JSON breaks the app or injects script | zod schema, 5 MB size limit, unknown keys rejected, `__proto__`/`constructor` keys dropped, integer and length limits, preview + confirmation, automatic backup of current data first | None known. |
 | T6. AI provider sees prompts | Provider stores or reads them | Numbers only (P4); Groq preferred (§4.2) | Gemini's free tier may keep and review prompts. |
-| T7. Secret leak via Git | Key pushed to GitHub | Keys only in Vercel env; `.gitignore`; never in the bundle | You must also avoid pasting keys into chats or issues. |
+| T7. Secret leak via Git | Key pushed to GitHub | Keys only in Vercel env; `.gitignore`; never in the bundle; GitHub secret scanning and push protection once the repository is public; commit emails use GitHub's private address | You must also avoid pasting keys into chats or issues. |
 | T8. Malicious dependency | A package steals data | Few dependencies; lock file; CSP `connect-src 'self'` blocks sending data out | A compromised package could still change what is shown. |
 | T9. Data loss | Chrome's site data cleared, phone reset, forgotten PIN | Weekly backup reminder; `navigator.storage.persist()` | Without a backup, data is gone. That is the price of "on the phone only". |
 | T10. Preview deployments | A Vercel preview URL is public | AI keys set for **Production only**; Vercel Authentication on previews (available on Hobby) | None for your data (it is on the phone). |
