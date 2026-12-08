@@ -1,5 +1,6 @@
 // Today: income input with a live preview of the split, today's income split with
-// "Undo", balances, safe-to-spend, medicine status and the backup reminder.
+// "Undo", the "I spent money" card, balances (tap one to open it), safe-to-spend,
+// medicine status and the backup reminder.
 import { useState } from "react";
 import { useApp } from "../state/AppState.jsx";
 import { daysBetween, formatDay } from "../core/dates.js";
@@ -8,6 +9,7 @@ import { replay } from "../core/replay.js";
 import AmountInput from "../components/AmountInput.jsx";
 import BalanceCards from "../components/BalanceCards.jsx";
 import SplitCard from "../components/SplitCard.jsx";
+import SpendCard from "../components/SpendCard.jsx";
 import SafeToSpend from "../components/SafeToSpend.jsx";
 import BackupReminder from "../components/BackupReminder.jsx";
 import EntryForm from "../components/EntryForm.jsx";
@@ -15,7 +17,7 @@ import NextGoal from "../components/NextGoal.jsx";
 import { Icon, IconTile } from "../components/icons.jsx";
 import { button, buttonDanger, buttonQuiet, card } from "../components/ui.js";
 
-export default function Today({ onOpenSettings, onOpenGoals }) {
+export default function Today({ onOpenSettings, onOpenGoals, onOpenBucket }) {
   const { today, view, data, addEntry, removeEntry, lock } = useApp();
   const [amount, setAmount] = useState("");
   const [error, setError] = useState("");
@@ -55,6 +57,7 @@ export default function Today({ onOpenSettings, onOpenGoals }) {
         <EntryForm
           initial={null}
           today={today}
+          startType="deposit"
           onCancel={() => setAdding(false)}
           onSubmit={async (fields) => {
             const result = await addEntry(fields);
@@ -99,7 +102,8 @@ export default function Today({ onOpenSettings, onOpenGoals }) {
       <BackupReminder lastBackupAt={data.prefs.lastBackupAt} now={Date.now()} onOpen={onOpenSettings} />
 
       <form onSubmit={addIncome} className={`${card} space-y-3`} noValidate>
-        <AmountInput id="income" label="Income received" value={amount} onChange={setAmount} error={error} />
+        <p className="text-lg font-extrabold">I got money</p>
+        <AmountInput id="income" label="How much did you earn?" value={amount} onChange={setAmount} error={error} />
         <button type="submit" className={button} disabled={saving}>
           Add income
         </button>
@@ -129,18 +133,19 @@ export default function Today({ onOpenSettings, onOpenGoals }) {
         </SplitCard>
       )}
 
-      {(view.today.medShort > 0 || view.today.foodShort > 0) && (
+      {view.today.foodShort > 0 && (
         <div className={`${card} text-sm text-danger`}>
-          {view.today.medShort > 0 && <p>Medicine share still needed today: {formatPKR(view.today.medShort)}</p>}
-          {view.today.foodShort > 0 && <p>Food budget not yet covered today: {formatPKR(view.today.foodShort)}</p>}
+          <p>Food budget not yet covered today: {formatPKR(view.today.foodShort)}</p>
         </div>
       )}
 
+      <SpendCard />
+
       <div className="flex items-baseline justify-between">
         <h2 className="text-lg font-extrabold">Your buckets</h2>
-        <span className="text-xs font-semibold text-muted">filled in this order</span>
+        <span className="text-xs font-semibold text-muted">tap one to see or change it</span>
       </div>
-      <BalanceCards balances={balances} />
+      <BalanceCards balances={balances} onOpen={onOpenBucket} />
 
       <NextGoal goals={data.goals} progress={view.goals} today={today} onOpen={onOpenGoals} />
 
@@ -159,8 +164,13 @@ export default function Today({ onOpenSettings, onOpenGoals }) {
             )}
           </p>
           <p>
-            Today's share: <span className="num">{formatPKR(view.today.medTarget)}</span>
+            Needed per day to be ready: <span className="num">{formatPKR(view.today.medTarget)}</span>
           </p>
+          {view.today.medShort > 0 && (
+            <p className="text-muted">
+              Today's % gave {formatPKR(view.today.medTarget - view.today.medShort)} of that so far.
+            </p>
+          )}
           <p>
             Still needed this cycle: <span className="num">{formatPKR(stillNeeded)}</span>
           </p>
@@ -168,7 +178,7 @@ export default function Today({ onOpenSettings, onOpenGoals }) {
       </div>
 
       <button type="button" className={buttonQuiet} onClick={() => setAdding(true)}>
-        + Spend, deposit or other entry
+        + Other entry (add to savings, emergency, bought medicine)
       </button>
     </div>
   );
