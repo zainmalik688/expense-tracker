@@ -98,6 +98,37 @@ export async function createAccount(pin, setupEvent) {
   return { key, ...data };
 }
 
+// Staying unlocked after a refresh (user decision, 2026-12-08). The data key is kept
+// in IndexedDB with an end time, under the vault store's "session" entry. The key is
+// non-extractable: the browser can use it, but nothing (not even this app) can read
+// its bytes out. After the end time, on Lock, on auto-lock or on wipe it is deleted.
+export async function saveSession(key, expiresAt) {
+  const db = await openAppDb();
+  await db.put("vault", { key, expiresAt }, "session");
+}
+
+// The saved key if it is still valid at `now`, else null (an expired one is deleted).
+export async function loadSession(now) {
+  const db = await openAppDb();
+  const session = await db.get("vault", "session");
+  if (!session) return null;
+  const usable =
+    session.key instanceof CryptoKey &&
+    !session.key.extractable &&
+    Number.isFinite(session.expiresAt) &&
+    now < session.expiresAt;
+  if (!usable) {
+    await clearSession();
+    return null;
+  }
+  return session.key;
+}
+
+export async function clearSession() {
+  const db = await openAppDb();
+  await db.delete("vault", "session");
+}
+
 // Deletes everything, the vault included. There is no undo.
 export async function wipeAll() {
   const db = await openAppDb();
